@@ -182,6 +182,7 @@ body {
 .day-cell.is-love     { border-color: var(--love);  background: var(--love-soft);  box-shadow: var(--shadow-love); }
 .day-cell.is-possible { border-color: var(--lilac); background: var(--lilac-soft); }
 .day-cell.is-leave    { background: var(--leave-bg); border-color: var(--leave-border); }
+.day-cell.is-duty { border-color: var(--red); background: var(--red-soft); }
 .day-cell.is-afterwork { border-color: var(--teal); background: var(--teal-soft); }
 
 .day-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; line-height: 1; }
@@ -215,6 +216,11 @@ body {
 .t-possible   { background: var(--lilac-soft);  color: var(--lilac-text);  border: 1.5px solid var(--lilac); }
 .t-afterwork  { background: var(--teal-soft);   color: var(--teal-text);   border: 1.5px solid var(--teal); }
 
+.year-toggle { display:flex; gap:4px; flex-shrink:0; margin-right:4px; padding-right:10px; border-right:1.5px solid var(--border); position:sticky; left:0; z-index:3; background:var(--white); }
+.ytab { background:var(--bg); border:1.5px solid var(--border); color:var(--muted); padding:6px 12px; border-radius:var(--radius-sm); font-family:'Poppins',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; }
+.ytab.active { background:var(--text); border-color:var(--text); color:var(--white); }
+.month-tabs { display:flex; gap:6px; }
+.t-external { background:#F1F3F8; color:#5B6478; border:1px dashed #9AA3B8; }
 .list-wrap { padding: 12px 14px 28px; display: none; }
 .list-wrap.visible { display: block; }
 .list-month-section { display: none; }
@@ -234,6 +240,7 @@ body {
 .list-row.row-love      { background: var(--love-soft);  border-color: var(--love); }
 .list-row.row-possible  { background: var(--lilac-soft); border-color: var(--lilac); }
 .list-row.row-leave     { background: var(--leave-bg);   border-color: var(--leave-border); }
+.list-row.row-duty { background: var(--red-soft); border-color: var(--red); }
 .list-row.row-afterwork { background: var(--teal-soft);  border-color: var(--teal); }
 
 .list-date { width: 58px; flex-shrink: 0; font-size: 11px; font-weight: 600; color: var(--muted); padding-top: 2px; }
@@ -247,7 +254,7 @@ footer { text-align: center; padding: 14px; color: var(--dim); font-size: 11px; 
 
 <div class="header">
   <div class="header-names">Efua <span class="heart">♡</span> KT</div>
-  <div class="header-sub">June – December 2026 · Schedule Overview</div>
+  <div class="header-sub">June 2026 to June 2027 · Schedule Overview</div>
 </div>
 
 <div class="legend">
@@ -255,7 +262,8 @@ footer { text-align: center; padding: 14px; color: var(--dim); font-size: 11px; 
   <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>Efua flexible (Gynae)</div>
   <div class="legend-item"><div class="ldot" style="background:#EAF3FC;border:1px solid #4A90D9"></div>Efua lighter (OBS ER / LW1 / MAT Float)</div>
   <div class="legend-item"><div class="ldot" style="background:#F5F5F5;border:1px solid #CCC"></div>Efua on leave</div>
-  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>30hr shift / Duty weekend</div>
+  <div class="legend-item"><div class="ldot" style="background:#F1F3F8;border:1px dashed #9AA3B8"></div>External rotation (hours to be confirmed)</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>On call / 30hr shift / Duty weekend</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF0F5;border:1.5px solid #FF2D78"></div>♡ Love window</div>
   <div class="legend-item"><div class="ldot" style="background:#F5EEFF;border:1.5px solid #9B59B6"></div>♡ Possible</div>
@@ -263,13 +271,11 @@ footer { text-align: center; padding: 14px; color: var(--dim); font-size: 11px; 
 </div>
 
 <div class="tabs-wrap" id="tabsWrap">
-  <button class="tab" data-id="jun" onclick="showMonth(this,'jun')">June</button>
-  <button class="tab" data-id="jul" onclick="showMonth(this,'jul')">July</button>
-  <button class="tab" data-id="aug" onclick="showMonth(this,'aug')">August</button>
-  <button class="tab" data-id="sep" onclick="showMonth(this,'sep')">September</button>
-  <button class="tab" data-id="oct" onclick="showMonth(this,'oct')">October</button>
-  <button class="tab" data-id="nov" onclick="showMonth(this,'nov')">November</button>
-  <button class="tab" data-id="dec" onclick="showMonth(this,'dec')">December</button>
+  <div class="year-toggle">
+    <button class="ytab" id="ytab-2026" onclick="setYear(2026)">2026</button>
+    <button class="ytab" id="ytab-2027" onclick="setYear(2027)">2027</button>
+  </div>
+  <div class="month-tabs" id="monthTabs"></div>
   <div class="view-toggle">
     <button class="vtab active" onclick="setView('cal',this)">Grid</button>
     <button class="vtab" onclick="setView('list',this)">List</button>
@@ -314,16 +320,23 @@ setRange('2026-09-21','2026-09-27','LW1');
 setRange('2026-09-28','2026-10-04','GYNAE2');
 // Oct
 setRange('2026-10-05','2026-10-11','GYNAE1');
-setRange('2026-10-12','2026-10-18','MAT_FLOAT');
-setRange('2026-10-19','2026-10-25','GYNAE2');
+setRange('2026-10-12','2026-10-18','OBS_ER');
+setRange('2026-10-19','2026-10-25','MAT2');
 setRange('2026-10-26','2026-11-01','MAT1');
 // Nov
-setRange('2026-11-02','2026-11-05','OBS_ER');
+setRange('2026-11-02','2026-11-05','MAT_FLOAT');
 setRange('2026-11-06','2026-11-08','MAT_FLOAT');
 setRange('2026-11-09','2026-11-15','LW1');
 setRange('2026-11-16','2026-11-22','GYNAE2');
-setRange('2026-11-23','2026-11-29','MAT_FLOAT');
-setRange('2026-11-30','2026-12-01','MAT1');
+setRange('2026-11-23','2026-11-29','GYNAE1');
+// Internal Medicine (Medical Four, PS4) with external rotations from the official list
+setRange('2026-11-30','2026-12-20','PS4');
+setRange('2026-12-21','2027-01-10','RENAL');
+setRange('2027-01-11','2027-01-31','PS4');
+setRange('2027-02-01','2027-02-21','RHEUM');
+setRange('2027-02-22','2027-04-25','PS4');
+setRange('2027-04-26','2027-05-16','ID');
+setRange('2027-05-17','2027-06-01','PS4');
 
 // ─── DUTY WEEKENDS ────────────────────────────────────────────────────────────
 const dutyWeekends = new Set([
@@ -339,6 +352,12 @@ const dutyWeekends = new Set([
   '2026-11-15',
   '2026-11-29',
 ]);
+
+// PS4 call days from her real list. Nov 30 was her first call. Dec 3 to 20 are the days
+// assigned to her, each on call until 8pm. Calls after Dec 20 are not on the list yet.
+const ps4CallDays = new Map([['2026-11-30','PS4 Call']]);
+['2026-12-04','2026-12-05','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-14','2026-12-15','2026-12-16']
+  .forEach(d=>ps4CallDays.set(d,'On call to 8pm'));
 
 // ─── KT SCHEDULE ─────────────────────────────────────────────────────────────
 // Jun 9–13:  work
@@ -367,16 +386,18 @@ function ktStatus(ds) {
 }
 
 // ─── STATION TYPES ───────────────────────────────────────────────────────────
-const INTENSIVE = new Set(['MAT1','MAT2']);
+const INTENSIVE = new Set(['MAT1','MAT2','PS4']);
 const FLEXIBLE  = new Set(['GYNAE1','GYNAE2']);
 const LIGHTER   = new Set(['OBS_ER','LW1','MAT_FLOAT']);
+const EXTERNAL  = new Set(['RENAL','RHEUM','ID']);
 
 function stLabel(s) {
   return {
-    MAT1:'MAT 1', MAT2:'MAT 2',
+    MAT1:'MAT 1', MAT2:'MAT 2', PS4:'PS4',
     GYNAE1:'Gynae 1', GYNAE2:'Gynae 2',
     OBS_ER:'OBS ER', LW1:'LW 1',
-    MAT_FLOAT:'MAT Float', LEAVE:'On Leave'
+    MAT_FLOAT:'MAT Float', LEAVE:'On Leave',
+    RENAL:'Renal (ext)', RHEUM:'Rheum (ext)', ID:'Infectious Dis. (ext)'
   }[s] || s;
 }
 
@@ -390,18 +411,17 @@ function isMon(s){ return dow(s)===1; }
 function isMonToThu(s){ const d=dow(s); return d>=1&&d<=4; }
 function prevDs(dateStr){ const d=new Date(dateStr); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); }
 
-// ─── CURRENT MONTH ────────────────────────────────────────────────────────────
-const MONTH_IDS = ['jun','jul','aug','sep','oct','nov','dec'];
-const MONTH_NUMS = [6,7,8,9,10,11,12];
+// ─── MONTHS, YEARS, CURRENT MONTH ─────────────────────────────────────────────
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS=[];
+for (let m=6;m<=12;m++) MONTHS.push({id:`2026-${pad(m)}`,label:`${MONTH_NAMES[m-1]} 2026`,short:MONTH_NAMES[m-1],y:2026,m});
+for (let m=1;m<=6;m++)  MONTHS.push({id:`2027-${pad(m)}`,label:`${MONTH_NAMES[m-1]} 2027`,short:MONTH_NAMES[m-1],y:2027,m});
 
 function getCurrentMonthId() {
-  const now = new Date();
-  const m = now.getMonth()+1; // 1-based
-  const idx = MONTH_NUMS.indexOf(m);
-  if (idx !== -1) return MONTH_IDS[idx];
-  // If before June, show June; if after Dec, show Dec
-  if (m < 6) return 'jun';
-  return 'dec';
+  const now=new Date();
+  const id=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+  if (MONTHS.some(x=>x.id===id)) return id;
+  return now < new Date('2026-06-01') ? MONTHS[0].id : MONTHS[MONTHS.length-1].id;
 }
 
 // ─── WEEK LOVE LOGIC ──────────────────────────────────────────────────────────
@@ -442,11 +462,15 @@ function getDayFlags(dateStr) {
   const ktR = getKtStatus(dateStr);
   const kt  = ktR ? ktR.status : null;
   const ktLabel = ktR ? ktR.label : null;
-  const fri = isFri(dateStr);
-  const sat = isSat(dateStr);
+  const inPS4   = st === 'PS4';
+  const ps4Duty = inPS4 && ps4CallDays.has(dateStr);
+  const callLabel = ps4Duty ? ps4CallDays.get(dateStr) : null;
+  const noShift = inPS4 || EXTERNAL.has(st);
+  const fri = noShift ? false : isFri(dateStr);
+  const sat = noShift ? false : isSat(dateStr);
   const sun = isSun(dateStr);
   const duty    = dutyWeekends.has(dateStr);
-  const dutyMon = isMon(dateStr) && dutyWeekends.has(prevDs(dateStr));
+  const dutyMon = !ps4Duty && isMon(dateStr) && dutyWeekends.has(prevDs(dateStr));
 
   let love      = null;
   let afterwork = false;
@@ -462,20 +486,10 @@ function getDayFlags(dateStr) {
     }
   }
 
-  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon };
+  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel };
 }
 
 // ─── BUILD ───────────────────────────────────────────────────────────────────
-const MONTHS = [
-  {id:'jun',label:'June 2026',     y:2026,m:6},
-  {id:'jul',label:'July 2026',     y:2026,m:7},
-  {id:'aug',label:'August 2026',   y:2026,m:8},
-  {id:'sep',label:'September 2026',y:2026,m:9},
-  {id:'oct',label:'October 2026',  y:2026,m:10},
-  {id:'nov',label:'November 2026', y:2026,m:11},
-  {id:'dec',label:'December 2026', y:2026,m:12},
-];
-
 function countMonthFlags(y,m) {
   const last=new Date(y,m,0).getDate();
   let love=0, possible=0, afterwork=0;
@@ -527,10 +541,7 @@ function buildAll() {
   });
 
   // Auto-open current month
-  const currentId = getCurrentMonthId();
-  const btn = document.querySelector(`.tab[data-id="${currentId}"]`);
-  if (btn) showMonth(btn, currentId);
-  else showMonth(document.querySelector('.tab[data-id="jun"]'), 'jun');
+  openMonth(getCurrentMonthId());
 }
 
 function buildCell(dateStr, d) {
@@ -543,6 +554,7 @@ function buildCell(dateStr, d) {
   if (f.love==='love') cls+=' is-love';
   else if (f.love==='possible') cls+=' is-possible';
   else if (f.afterwork) cls+=' is-afterwork';
+  else if (f.ps4Duty) cls+=' is-duty';
   else if (f.st==='LEAVE') cls+=' is-leave';
 
   let html=`<span class="day-num">${d}</span>`;
@@ -550,6 +562,8 @@ function buildCell(dateStr, d) {
   // Efua tag
   if (f.st==='LEAVE') {
     html+=`<span class="tag t-leave">E: On Leave</span>`;
+  } else if (f.ps4Duty) {
+    html+=`<span class="tag t-red">E: ${f.callLabel}</span>`;
   } else if (f.duty && f.sun) {
     html+=`<span class="tag t-red">E: Duty Wknd</span>`;
   } else if (f.dutyMon) {
@@ -558,6 +572,8 @@ function buildCell(dateStr, d) {
     html+=`<span class="tag t-red">E: 30hr shift</span>`;
   } else if (f.sat && f.st) {
     html+=`<span class="tag t-red">E: Off 12pm</span>`;
+  } else if (f.st && EXTERNAL.has(f.st)) {
+    html+=`<span class="tag t-external">E: ${stLabel(f.st)}</span>`;
   } else if (f.st && INTENSIVE.has(f.st)) {
     html+=`<span class="tag t-intensive">E: ${stLabel(f.st)}</span>`;
   } else if (f.st && FLEXIBLE.has(f.st)) {
@@ -593,14 +609,17 @@ function buildListRow(dateStr, d) {
   if (f.love==='love') rowCls+=' row-love';
   else if (f.love==='possible') rowCls+=' row-possible';
   else if (f.afterwork) rowCls+=' row-afterwork';
+  else if (f.ps4Duty) rowCls+=' row-duty';
   else if (st==='LEAVE') rowCls+=' row-leave';
 
   let tags='';
   if (st==='LEAVE') tags+=`<span class="tag t-leave">Efua: On Leave</span>`;
+  else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: ${f.callLabel==='On call to 8pm' ? 'On call until 8pm' : f.callLabel}</span>`;
   else if (f.duty&&f.sun) tags+=`<span class="tag t-red">Efua: Duty Weekend · 6am–Mon 8pm</span>`;
   else if (f.dutyMon) tags+=`<span class="tag t-red">Efua: Duty Mon · until 8pm</span>`;
   else if (f.fri&&st) tags+=`<span class="tag t-red">Efua: 30hr shift · 6am–Sat 12pm</span>`;
   else if (f.sat&&st) tags+=`<span class="tag t-red">Efua: Post-shift · off by 12pm</span>`;
+  else if (st&&EXTERNAL.has(st)) tags+=`<span class="tag t-external">Efua: ${stLabel(st)} · hours to be confirmed</span>`;
   else if (st&&INTENSIVE.has(st)) tags+=`<span class="tag t-intensive">Efua: ${stLabel(st)} · 7am–8pm</span>`;
   else if (st&&FLEXIBLE.has(st)) tags+=`<span class="tag t-flexible">Efua: ${stLabel(st)} · ~5pm Mon–Thu</span>`;
   else if (st&&LIGHTER.has(st)) tags+=`<span class="tag t-lighter">Efua: ${stLabel(st)} · closes 4:30pm</span>`;
@@ -629,17 +648,48 @@ function updateSummary(id) {
   `;
 }
 
+let currentYear = 2026;
+
+function renderTabs(year) {
+  const box=document.getElementById('monthTabs');
+  box.innerHTML='';
+  MONTHS.filter(x=>x.y===year).forEach(mo=>{
+    const b=document.createElement('button');
+    b.className='tab';
+    b.setAttribute('data-id',mo.id);
+    b.textContent=mo.short;
+    b.onclick=function(){ showMonth(b,mo.id); };
+    box.appendChild(b);
+  });
+  [2026,2027].forEach(y=>{
+    const yb=document.getElementById('ytab-'+y);
+    if (yb) yb.classList.toggle('active', y===year);
+  });
+  currentYear=year;
+}
+
 function showMonth(btn, id) {
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   document.querySelectorAll('.month-section').forEach(s=>s.classList.remove('visible'));
   document.querySelectorAll('.list-month-section').forEach(s=>s.classList.remove('visible'));
   const c=document.getElementById('cal-'+id), l=document.getElementById('list-'+id);
   if(c)c.classList.add('visible');
   if(l)l.classList.add('visible');
   updateSummary(id);
-  // Scroll tab into view
-  btn.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+  if (btn && btn.scrollIntoView) btn.scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+}
+
+function openMonth(id) {
+  const mo=MONTHS.find(x=>x.id===id) || MONTHS[0];
+  renderTabs(mo.y);
+  const btn=document.querySelector(`.tab[data-id="${mo.id}"]`);
+  showMonth(btn, mo.id);
+}
+
+function setYear(year) {
+  // 2026 opens on December (the spill over point), 2027 opens on January
+  openMonth(year===2026 ? '2026-12' : '2027-01');
 }
 
 function setView(v,btn) {
