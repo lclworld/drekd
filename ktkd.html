@@ -161,10 +161,10 @@ body {
 .month-title { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
 .month-meta  { font-size: 11px; font-weight: 400; color: var(--muted); }
 
-.wday-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.wday-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
 .wday { text-align: center; font-size: 10px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 0; }
 
-.days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 
 .day-cell {
   background: var(--white);
@@ -172,6 +172,8 @@ body {
   border-radius: var(--radius-sm);
   padding: 6px 5px 7px;
   min-height: 90px;
+  min-width: 0;
+  overflow: hidden;
   transition: transform 0.12s, box-shadow 0.12s;
   cursor: default;
   position: relative;
@@ -200,9 +202,9 @@ body {
   margin-bottom: 3px;
   line-height: 1.4;
   letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .t-intensive  { background: var(--yellow-soft); color: var(--yellow-text); border: 1px solid #F5C518; }
@@ -248,6 +250,23 @@ body {
 .list-tags .tag { margin-bottom: 0; }
 
 footer { text-align: center; padding: 14px; color: var(--dim); font-size: 11px; border-top: 1px solid var(--border); background: var(--white); }
+html, body { max-width: 100%; overflow-x: hidden; }
+.summary-bar, .cal-wrap, .list-wrap { max-width: 980px; margin-left: auto; margin-right: auto; }
+.legend { max-width: 100%; }
+.tabs-wrap { max-width: 100%; }
+.month-head { flex-wrap: wrap; }
+.list-tags { min-width: 0; }
+@media (max-width: 560px) {
+  .cal-wrap { padding: 10px 6px 24px; }
+  .wday-row, .days-grid { gap: 3px; }
+  .wday { font-size: 9px; letter-spacing: 0; }
+  .day-cell { padding: 4px 3px 5px; min-height: 84px; border-radius: 6px; }
+  .day-num { font-size: 11px; margin-bottom: 3px; }
+  .tag { font-size: 7.5px; padding: 1px 3px; margin-bottom: 2px; line-height: 1.25; border-radius: 4px; }
+  .legend { gap: 6px 10px; padding: 8px 12px; }
+  .legend-item { font-size: 9.5px; }
+  .header-names { font-size: 20px; }
+}
 </style>
 </head>
 <body>
@@ -261,7 +280,7 @@ footer { text-align: center; padding: 14px; color: var(--dim); font-size: 11px; 
   <div class="legend-item"><div class="ldot" style="background:#FFFBEA;border:1px solid #F5C518"></div>Efua intensive (MAT)</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>Efua flexible (Gynae)</div>
   <div class="legend-item"><div class="ldot" style="background:#EAF3FC;border:1px solid #4A90D9"></div>Efua lighter (OBS ER / LW1 / MAT Float)</div>
-  <div class="legend-item"><div class="ldot" style="background:#F5F5F5;border:1px solid #CCC"></div>Efua on leave</div>
+  <div class="legend-item"><div class="ldot" style="background:#F5F5F5;border:1px solid #CCC"></div>Efua on leave or off</div>
   <div class="legend-item"><div class="ldot" style="background:#F1F3F8;border:1px dashed #9AA3B8"></div>External rotation (hours to be confirmed)</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>On call / 30hr shift / Duty weekend</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
@@ -355,6 +374,8 @@ const dutyWeekends = new Set([
 
 // PS4 call days from her real list. Nov 30 was her first call. Dec 3 to 20 are the days
 // assigned to her, each on call until 8pm. Calls after Dec 20 are not on the list yet.
+// On the call list window (Dec 3 to 20), a PS4 day where she is not on call means she is off.
+const ps4RosterStart = '2026-12-03', ps4RosterEnd = '2026-12-20';
 const ps4CallDays = new Map([['2026-11-30','PS4 Call']]);
 ['2026-12-04','2026-12-05','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-14','2026-12-15','2026-12-16']
   .forEach(d=>ps4CallDays.set(d,'On call to 8pm'));
@@ -465,6 +486,8 @@ function getDayFlags(dateStr) {
   const inPS4   = st === 'PS4';
   const ps4Duty = inPS4 && ps4CallDays.has(dateStr);
   const callLabel = ps4Duty ? ps4CallDays.get(dateStr) : null;
+  const offDay = inPS4 && !ps4Duty && dateStr >= ps4RosterStart && dateStr <= ps4RosterEnd;
+  const ps4Pending = inPS4 && !ps4Duty && !offDay;
   const noShift = inPS4 || EXTERNAL.has(st);
   const fri = noShift ? false : isFri(dateStr);
   const sat = noShift ? false : isSat(dateStr);
@@ -476,7 +499,7 @@ function getDayFlags(dateStr) {
   let afterwork = false;
 
   if (kt === 'off' && st) {
-    if (st === 'LEAVE') {
+    if (st === 'LEAVE' || offDay) {
       love = 'love';
     } else if (LIGHTER.has(st)) {
       love = computeWeekLighterOverlap(dateStr);
@@ -486,7 +509,7 @@ function getDayFlags(dateStr) {
     }
   }
 
-  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel };
+  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending };
 }
 
 // ─── BUILD ───────────────────────────────────────────────────────────────────
@@ -555,13 +578,17 @@ function buildCell(dateStr, d) {
   else if (f.love==='possible') cls+=' is-possible';
   else if (f.afterwork) cls+=' is-afterwork';
   else if (f.ps4Duty) cls+=' is-duty';
-  else if (f.st==='LEAVE') cls+=' is-leave';
+  else if (f.st==='LEAVE' || f.offDay) cls+=' is-leave';
 
   let html=`<span class="day-num">${d}</span>`;
 
   // Efua tag
   if (f.st==='LEAVE') {
     html+=`<span class="tag t-leave">E: On Leave</span>`;
+  } else if (f.offDay) {
+    html+=`<span class="tag t-leave">E: Off</span>`;
+  } else if (f.ps4Pending) {
+    html+=`<span class="tag t-external">E: PS4, call list pending</span>`;
   } else if (f.ps4Duty) {
     html+=`<span class="tag t-red">E: ${f.callLabel}</span>`;
   } else if (f.duty && f.sun) {
@@ -583,12 +610,12 @@ function buildCell(dateStr, d) {
   }
 
   // KT tag
-  if (f.kt==='work') html+=`<span class="tag t-kt-work">${f.ktLabel} · Working</span>`;
-  else if (f.kt==='off') html+=`<span class="tag t-kt-off">${f.ktLabel} · Off ✓</span>`;
+  if (f.kt==='work') html+=`<span class="tag t-kt-work">KT ${f.ktLabel}</span>`;
+  else if (f.kt==='off') html+=`<span class="tag t-kt-off">KT ${f.ktLabel} ✓</span>`;
 
   // Flags
-  if (f.love==='love') html+=`<span class="tag t-love">♡ Together</span>`;
-  else if (f.love==='possible') html+=`<span class="tag t-possible">♡ Possible</span>`;
+  if (f.love==='love') html+=`<span class="tag t-love">♡ Love</span>`;
+  else if (f.love==='possible') html+=`<span class="tag t-possible">♡ Maybe</span>`;
   if (f.afterwork) html+=`<span class="tag t-afterwork">⏰ After work</span>`;
 
   const cell=document.createElement('div');
@@ -610,10 +637,12 @@ function buildListRow(dateStr, d) {
   else if (f.love==='possible') rowCls+=' row-possible';
   else if (f.afterwork) rowCls+=' row-afterwork';
   else if (f.ps4Duty) rowCls+=' row-duty';
-  else if (st==='LEAVE') rowCls+=' row-leave';
+  else if (st==='LEAVE' || f.offDay) rowCls+=' row-leave';
 
   let tags='';
   if (st==='LEAVE') tags+=`<span class="tag t-leave">Efua: On Leave</span>`;
+  else if (f.offDay) tags+=`<span class="tag t-leave">Efua: Off</span>`;
+  else if (f.ps4Pending) tags+=`<span class="tag t-external">Efua: PS4, call list pending</span>`;
   else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: ${f.callLabel==='On call to 8pm' ? 'On call until 8pm' : f.callLabel}</span>`;
   else if (f.duty&&f.sun) tags+=`<span class="tag t-red">Efua: Duty Weekend · 6am–Mon 8pm</span>`;
   else if (f.dutyMon) tags+=`<span class="tag t-red">Efua: Duty Mon · until 8pm</span>`;
