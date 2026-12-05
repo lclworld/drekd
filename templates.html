@@ -522,6 +522,12 @@
   .gr-check-item { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--off-white); font-size: 13px; font-weight: 500; cursor: pointer; }
   .gr-check-item input { width: 20px; height: 20px; accent-color: var(--success); flex-shrink: 0; }
   .gr-check-item.done span { color: var(--muted); text-decoration: line-through; }
+  .app-mode { display: flex; gap: 4px; background: rgba(255,255,255,0.08); border-radius: 999px; padding: 3px; margin-top: 10px; width: max-content; }
+  .app-mode button { background: transparent; border: 0; color: #8BA3CC; font: 600 11.5px 'Poppins', sans-serif; padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+  .app-mode button.active { background: #fff; color: var(--navy); }
+  .sel-btn.hidden { display: none; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+  .im-chip { background: var(--accent-light); color: var(--navy-light); border: 1.5px solid var(--accent); border-radius: 999px; padding: 5px 10px; font: 600 10.5px 'Poppins', sans-serif; cursor: pointer; }
   .toast.show { transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -531,29 +537,37 @@
   <div style="display:flex;align-items:center;gap:12px;">
     <a href="https://lclworld.github.io/drekd/" style="color:#8BA3CC;font-size:13px;text-decoration:none;font-weight:600;">← Dashboard</a>
     <div>
-      <h1>Mat 4 Template Generator</h1>
-      <p>Team A · KBTH OBS &amp; GYN</p>
+      <h1 id="app-title">Template Generator</h1>
+      <p id="app-sub">KBTH · Internal Medicine · Chest</p>
     </div>
+  </div>
+  <div class="app-mode">
+    <button type="button" id="mode-im" onclick="setAppMode('im')">IM</button>
+    <button type="button" id="mode-og" onclick="setAppMode('og')">O&amp;G</button>
   </div>
 </div>
 
 <div class="selector-bar" id="selectorBar">
-  <button class="sel-btn active" onclick="showTemplate('labs')">Labs</button>
-  <button class="sel-btn" onclick="showTemplate('transfusion')">Transfusion</button>
-  <button class="sel-btn" onclick="showTemplate('ppsvd')">PP SVD Review</button>
-  <button class="sel-btn" onclick="showTemplate('ppcs')">PP C/S Review</button>
-  <button class="sel-btn" onclick="showTemplate('antepartum')">Antepartum</button>
-  <button class="sel-btn" onclick="showTemplate('rounds')">Rounds Summary</button>
-  <button class="sel-btn" onclick="showTemplate('discharge')">Discharge</button>
-  <button class="sel-btn" onclick="showTemplate('reception')">Reception</button>
-  <button class="sel-btn" onclick="showTemplate('anc')">ANC</button>
-  <button class="sel-btn" onclick="showTemplate('obser')">OBS ER</button>
-  <button class="sel-btn" onclick="showTemplate('gynaeclinic')">Gynae Clinic</button>
-  <button class="sel-btn" onclick="showTemplate('lwcs')">LW C/S Note</button>
-  <button class="sel-btn" onclick="showTemplate('gynaetheatre')">Gynae Theatre</button>
-  <button class="sel-btn" onclick="showTemplate('gynaerec')">Gynae Reception</button>
-  <button class="sel-btn" onclick="showTemplate('pnc')">Postnatal Clinic</button>
-  <button class="sel-btn" onclick="showTemplate('history')">📋 History</button>
+  <button class="sel-btn" data-tpl="chestclerk" onclick="showTemplate('chestclerk')">Chest Clerking</button>
+  <button class="sel-btn" data-tpl="chestreview" onclick="showTemplate('chestreview')">Chest Review</button>
+  <button class="sel-btn" data-tpl="chestdc" onclick="showTemplate('chestdc')">IM Discharge</button>
+  <button class="sel-btn" data-tpl="addendum" onclick="showTemplate('addendum')">Addendum</button>
+  <button class="sel-btn" data-tpl="labs" onclick="showTemplate('labs')">Labs</button>
+  <button class="sel-btn" data-tpl="transfusion" onclick="showTemplate('transfusion')">Transfusion</button>
+  <button class="sel-btn" data-tpl="ppsvd" onclick="showTemplate('ppsvd')">PP SVD Review</button>
+  <button class="sel-btn" data-tpl="ppcs" onclick="showTemplate('ppcs')">PP C/S Review</button>
+  <button class="sel-btn" data-tpl="antepartum" onclick="showTemplate('antepartum')">Antepartum</button>
+  <button class="sel-btn" data-tpl="rounds" onclick="showTemplate('rounds')">Rounds Summary</button>
+  <button class="sel-btn" data-tpl="discharge" onclick="showTemplate('discharge')">Discharge</button>
+  <button class="sel-btn" data-tpl="reception" onclick="showTemplate('reception')">Reception</button>
+  <button class="sel-btn" data-tpl="anc" onclick="showTemplate('anc')">ANC</button>
+  <button class="sel-btn" data-tpl="obser" onclick="showTemplate('obser')">OBS ER</button>
+  <button class="sel-btn" data-tpl="gynaeclinic" onclick="showTemplate('gynaeclinic')">Gynae Clinic</button>
+  <button class="sel-btn" data-tpl="lwcs" onclick="showTemplate('lwcs')">LW C/S Note</button>
+  <button class="sel-btn" data-tpl="gynaetheatre" onclick="showTemplate('gynaetheatre')">Gynae Theatre</button>
+  <button class="sel-btn" data-tpl="gynaerec" onclick="showTemplate('gynaerec')">Gynae Reception</button>
+  <button class="sel-btn" data-tpl="pnc" onclick="showTemplate('pnc')">Postnatal Clinic</button>
+  <button class="sel-btn" data-tpl="history" onclick="showTemplate('history')">📋 History</button>
 </div>
 
 <div class="main">
@@ -2652,6 +2666,328 @@ VITAMIN C</textarea></div>
     </div>
   </div>
 
+  <!-- ═══════════════════════════════════════════ CHEST CLERKING ═══ -->
+  <div id="tpl-chestclerk" class="hidden">
+    <div class="card">
+      <div class="card-title">Patient Info</div>
+      <div class="field-row col2">
+        <div class="field"><label>Name</label><input type="text" id="cc-name"></div>
+        <div class="field"><label>Age (yrs)</label><input type="number" id="cc-age"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Sex</label><select id="cc-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
+        <div class="field"><label>Date of Admission</label><input type="date" id="cc-date"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Admitted From</label>
+          <select id="cc-from"><option value="ADMITTED FROM OPD">OPD</option><option value="ADMITTED FROM ER">ER</option><option value="TRANSFERRED IN">Transfer in</option></select>
+        </div>
+        <div class="field"><label>Transferred From (ward)</label><input type="text" id="cc-fromward" placeholder="e.g. SW2"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Complaints &amp; Background</div>
+      <div class="field"><label>Complaints (one per line, with duration)</label><textarea id="cc-co" rows="3" placeholder="Cough x 2/52&#10;Difficulty in breathing x 3/7"></textarea></div>
+      <div class="field"><label>Background</label><textarea id="cc-bg" rows="3" placeholder="e.g. Known RVI (2 yrs) and PUD, currently POD 8 following exploratory laparotomy"></textarea></div>
+      <div class="field"><label>HPC</label><textarea id="cc-hpc" rows="6"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ODQ</div>
+      <div class="odq-grid" id="odq-cc"></div>
+      <div class="field" style="margin-top:10px"><label>ODQ Details (optional)</label><input type="text" id="cc-odq-extra" placeholder="e.g. Sputum yellowish with occasional streaks of blood, chest pain pleuritic"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Systemic Enquiry</div>
+      <div class="reminder-note" style="margin-bottom:8px">CVS</div><div class="odq-grid" id="odq-cc-cvs"></div>
+      <div class="reminder-note" style="margin:10px 0 8px">GIT</div><div class="odq-grid" id="odq-cc-git"></div>
+      <div class="reminder-note" style="margin:10px 0 8px">GUS</div><div class="odq-grid" id="odq-cc-gus"></div>
+      <div class="reminder-note" style="margin:10px 0 8px">CNS</div><div class="odq-grid" id="odq-cc-cns"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">TB History</div>
+      <div class="field"><label>Category</label>
+        <select id="cc-tbcat"><option value="">Not stated</option><option value="NEW PATIENT">New</option><option value="RELAPSE">Relapse</option><option value="TREATMENT AFTER LOSS TO FOLLOW UP (DEFAULTER)">Defaulter / after LTFU</option><option value="TREATMENT AFTER FAILURE">After failure</option></select>
+      </div>
+      <div class="field"><label>Anti-Kochs History (optional)</label><textarea id="cc-tbhx" rows="2" placeholder="e.g. Started Feb 2026, defaulted July, restarted 29/10/26"></textarea></div>
+      <div class="sub-toggle-row">
+        <label class="switch"><input type="checkbox" id="cc-rvi" onchange="document.getElementById('cc-rvi-wrap').classList.toggle('hidden', !this.checked)"><span class="switch-slider"></span></label>
+        <span class="switch-label">Known RVI</span>
+      </div>
+      <div id="cc-rvi-wrap" class="hidden">
+        <div class="field-row col2">
+          <div class="field"><label>Diagnosed</label><input type="text" id="cc-rvi-dx" placeholder="e.g. 2 yrs ago"></div>
+          <div class="field"><label>HAART</label><input type="text" id="cc-rvi-haart" placeholder="e.g. TLD, defaulted"></div>
+        </div>
+        <div class="field"><label>Last CD4 / Viral Load</label><input type="text" id="cc-rvi-cd4"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Past History</div>
+      <div class="field"><label>PMH / PSH</label><textarea id="cc-pmh" rows="2" placeholder="e.g. RVI+, PUD+, HPT-, DM-, Asthma-, Exp. lap"></textarea></div>
+      <div class="field-row col2">
+        <div class="field"><label>Drug History</label><input type="text" id="cc-drug"></div>
+        <div class="field"><label>Allergies</label><input type="text" id="cc-allergy" placeholder="e.g. NKDA"></div>
+      </div>
+      <div class="field"><label>Family History</label><input type="text" id="cc-fhx" placeholder="e.g. No contact with chronic cough individual"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Social History</div>
+      <div class="field-row col2">
+        <div class="field"><label>Alcohol</label><select id="cc-alcohol"><option value="ALCOHOL-">No</option><option value="ALCOHOL+">Yes</option><option value="ALCOHOL+ (HEAVY DRINKER)">Heavy</option></select></div>
+        <div class="field"><label>Smoking</label><select id="cc-smoke"><option value="SMOKING-">No</option><option value="SMOKING+">Yes</option><option value="EX-SMOKER">Ex-smoker</option></select></div>
+      </div>
+      <div class="field"><label>Smoking Details (optional)</label><input type="text" id="cc-smoke-det" placeholder="e.g. 1 pack/day for more than 10 yrs"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Occupation</label><input type="text" id="cc-occ"></div>
+        <div class="field"><label>Marital / Children</label><input type="text" id="cc-marital" placeholder="e.g. 2 partners, 2 children"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Lives At</label><input type="text" id="cc-lives"></div>
+        <div class="field"><label>NHIS</label><select id="cc-nhis"><option value="NHIS+">Yes</option><option value="NHIS-">No</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Examination</div>
+      <div class="field-row col2">
+        <div class="field"><label>Looks</label><select id="cc-agegrp"><option value="YOUNG">Young</option><option value="MIDDLE AGED" selected>Middle aged</option><option value="ELDERLY">Elderly</option></select></div>
+        <div class="field"><label>Temp (°C)</label><input type="number" step="0.1" id="cc-temp"></div>
+      </div>
+      <div class="field"><label>General Appearance</label><input type="text" id="cc-gen" value="CACHECTIC, CHRONICALLY ILL"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Respiratory Distress</label><select id="cc-distress"><option value="NOT IN RESPIRATORY DISTRESS">No</option><option value="IN RESPIRATORY DISTRESS">Yes</option></select></div>
+        <div class="field"><label>Pallor</label><select id="cc-pale"><option value="PALLOR-">No</option><option value="PALLOR+">Yes</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Jaundice</label><select id="cc-jaundice"><option value="JAUNDICE-">No</option><option value="JAUNDICE+">Yes</option></select></div>
+        <div class="field"><label>Lymphadenopathy</label><select id="cc-lymph"><option value="LYMPHADENOPATHY-">No</option><option value="LYMPHADENOPATHY+">Yes</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Pedal Oedema</label><select id="cc-oedema"><option value="PEDAL OEDEMA-">No</option><option value="PEDAL OEDEMA+">Yes</option></select></div>
+        <div class="field"><label>Hydration</label><select id="cc-hyd"><option value="HYDRATION FAIR">Fair</option><option value="HYDRATION SATISFACTORY">Satisfactory</option><option value="HYDRATION POOR">Poor</option></select></div>
+      </div>
+      <div class="card-title" style="margin-top:6px">Respiratory</div>
+      <div class="field-row col2">
+        <div class="field"><label>RR (CPM)</label><input type="number" id="cc-rr"></div>
+        <div class="field"><label>SpO2 (%)</label><input type="number" id="cc-spo2"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Oxygen</label><select id="cc-o2" onchange="document.getElementById('cc-o2-wrap').classList.toggle('hidden', this.value==='RA')"><option value="RA">Room air</option><option value="O2">On oxygen</option></select></div>
+        <div class="field hidden" id="cc-o2-wrap"><label>O2 (L/min, device)</label><input type="text" id="cc-o2det" placeholder="e.g. 4 L/min via nasal prongs"></div>
+      </div>
+      <div class="field"><label>Inspection / Trachea / Expansion</label><input type="text" id="cc-rs-insp" placeholder="e.g. Trachea central, reduced expansion on the right"></div>
+      <div class="field"><label>Percussion</label><input type="text" id="cc-rs-perc" placeholder="e.g. Dull in the middle and lower zones bilaterally"></div>
+      <div class="field"><label>Auscultation</label><input type="text" id="cc-rs-ausc" placeholder="e.g. Reduced breath sounds right middle and lower zones, coarse creps"></div>
+      <div class="card-title" style="margin-top:6px">Other Systems</div>
+      <div class="field-row col2">
+        <div class="field"><label>Pulse (BPM)</label><input type="number" id="cc-pr"></div>
+        <div class="field"><label>BP (e.g. 120/81)</label><input type="text" id="cc-bp"></div>
+      </div>
+      <div class="field"><label>CVS Findings</label><input type="text" id="cc-cvs" value="S1+S2+, MO"></div>
+      <div class="field"><label>Abdomen</label><input type="text" id="cc-abd" value="SOFT, NON-TENDER, NO ORGANOMEGALY"></div>
+      <div class="field"><label>CNS</label><input type="text" id="cc-cns" value="CONSCIOUS AND ALERT, GCS 15/15"></div>
+      <div class="field"><label>Other Findings (optional)</label><input type="text" id="cc-exam-extra" placeholder="e.g. Midline wound clean and dry"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigations</div>
+      <div class="field-row col2">
+        <div class="field"><label>GeneXpert</label>
+          <select id="cc-gx"><option value="">Not done</option><option value="PENDING">Pending</option><option value="MTB DETECTED HIGH">MTB detected high</option><option value="MTB DETECTED MEDIUM">MTB detected medium</option><option value="MTB DETECTED LOW">MTB detected low</option><option value="MTB DETECTED VERY LOW">MTB detected very low</option><option value="MTB DETECTED TRACE">MTB trace</option><option value="MTB NOT DETECTED">MTB not detected</option></select>
+        </div>
+        <div class="field"><label>RIF Resistance</label><select id="cc-rif"><option value="">Not stated</option><option value="RIF RESISTANCE NOT DETECTED">Not detected</option><option value="RIF RESISTANCE DETECTED">Detected</option><option value="RIF RESISTANCE INDETERMINATE">Indeterminate</option></select></div>
+      </div>
+      <div class="field"><label>GeneXpert Date</label><input type="text" id="cc-gx-date" placeholder="DD/MM/26"></div>
+      <div class="field"><label>CXR</label><input type="text" id="cc-cxr" placeholder="e.g. Bilateral pleural effusion, consolidation in the middle and lower zones"></div>
+      <div class="field"><label>Other Results (paste lab blocks)</label><textarea id="cc-labs" rows="4"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Impression &amp; Plan</div>
+      <div class="field"><label>Impression (one per line)</label><textarea id="cc-imp" rows="3" placeholder="Disseminated Koch's&#10;Known RVI non compliant on ARVs"></textarea></div>
+      <div class="field"><label>Senior Doctor(s)</label><input type="text" id="cc-doc" oninput="updateDocDropdown('cc-doc')"></div>
+      <div class="saved-doctors" id="saved-docs-cc"></div>
+      <div class="field"><label>Plan (one per line, numbered for you)</label><textarea id="cc-plan" rows="6"></textarea></div>
+      <div class="chip-row" data-target="cc-plan" data-set="plan"></div>
+      <div class="chip-row" data-target="cc-plan" data-set="meds"></div>
+    </div>
+
+    <button class="btn-generate" onclick="generateChestClerk()">Generate Chest Clerking</button>
+    <div class="output-box" id="out-chestclerk">
+      <div class="output-label">Generated Note</div>
+      <div class="output-text" id="outtext-chestclerk"></div>
+      <div class="output-actions">
+        <button class="btn-copy" onclick="copyOutput('outtext-chestclerk', this)">Copy to Clipboard</button>
+        <button class="btn-save-history" onclick="saveToHistory('Chest Clerking', 'outtext-chestclerk')">Save to History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ CHEST REVIEW ═══ -->
+  <div id="tpl-chestreview" class="hidden">
+    <div class="card">
+      <div class="card-title">Patient</div>
+      <div class="field"><label>Name</label><input type="text" id="cr-name" list="im-patients"></div>
+      <button type="button" class="btn-add-loss" onclick="copyForwardIM('cr')">Copy from last saved note for this patient</button>
+      <div class="field-row col2" style="margin-top:12px">
+        <div class="field"><label>Age (yrs)</label><input type="number" id="cr-age"></div>
+        <div class="field"><label>Sex</label><select id="cr-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Date of Admission</label><input type="date" id="cr-adm" onchange="updateDOA()"></div>
+        <div class="field"><label>Review Date</label><input type="date" id="cr-date" onchange="updateDOA()"></div>
+      </div>
+      <div class="reminder-note" id="cr-doa-show">DOA: ?</div>
+      <div class="field" style="margin-top:10px"><label>Diagnosis</label><input type="text" id="cr-dx" placeholder="e.g. Pulmonary tuberculosis"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Complaints &amp; Medications</div>
+      <div class="field"><label>Complaints (blank = nil)</label><input type="text" id="cr-co"></div>
+      <div class="field"><label>Current Medications (optional)</label><textarea id="cr-meds" rows="3"></textarea></div>
+      <div class="chip-row" data-target="cr-meds" data-set="meds"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Examination</div>
+      <div class="field-row col2">
+        <div class="field"><label>Looks</label><select id="cr-agegrp"><option value="YOUNG">Young</option><option value="MIDDLE AGED" selected>Middle aged</option><option value="ELDERLY">Elderly</option></select></div>
+        <div class="field"><label>Temp (°C)</label><input type="number" step="0.1" id="cr-temp"></div>
+      </div>
+      <div class="field"><label>General Appearance</label><input type="text" id="cr-gen" value="CACHECTIC"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Respiratory Distress</label><select id="cr-distress"><option value="NOT IN RESPIRATORY DISTRESS">No</option><option value="IN RESPIRATORY DISTRESS">Yes</option></select></div>
+        <div class="field"><label>Pallor</label><select id="cr-pale"><option value="PALLOR-">No</option><option value="PALLOR+">Yes</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Jaundice</label><select id="cr-jaundice"><option value="JAUNDICE-">No</option><option value="JAUNDICE+">Yes</option></select></div>
+        <div class="field"><label>Lymphadenopathy</label><select id="cr-lymph"><option value="LYMPHADENOPATHY-">No</option><option value="LYMPHADENOPATHY+">Yes</option></select></div>
+      </div>
+      <div class="field"><label>Pedal Oedema</label><select id="cr-oedema"><option value="PEDAL OEDEMA-">No</option><option value="PEDAL OEDEMA+">Yes</option></select></div>
+      <div class="field-row col2">
+        <div class="field"><label>Pulse (BPM)</label><input type="number" id="cr-pr"></div>
+        <div class="field"><label>BP (e.g. 98/68)</label><input type="text" id="cr-bp"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>RR (CPM)</label><input type="number" id="cr-rr"></div>
+        <div class="field"><label>SpO2 (%)</label><input type="number" id="cr-spo2"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Oxygen</label><select id="cr-o2" onchange="document.getElementById('cr-o2-wrap').classList.toggle('hidden', this.value==='RA')"><option value="RA">Room air</option><option value="O2">On oxygen</option></select></div>
+        <div class="field hidden" id="cr-o2-wrap"><label>O2 (L/min, device)</label><input type="text" id="cr-o2det"></div>
+      </div>
+      <div class="field"><label>Chest Findings (optional)</label><input type="text" id="cr-chest" placeholder="e.g. Coarse creps right lower zone"></div>
+      <div class="field"><label>CNS</label><input type="text" id="cr-cns" value="CONSCIOUS AND ALERT"></div>
+      <div class="field"><label>Other Findings (optional)</label><input type="text" id="cr-exam-extra" placeholder="e.g. 2 superficial ulcers on the iliac crest, healing"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Updates &amp; Plan</div>
+      <div class="field"><label>Updates (optional)</label><textarea id="cr-updates" rows="3" placeholder="e.g. Samples sent for BUE/Cr, LFTs, FBC"></textarea></div>
+      <div class="field"><label>Senior Doctor</label><input type="text" id="cr-doc" oninput="updateDocDropdown('cr-doc')"></div>
+      <div class="saved-doctors" id="saved-docs-cr"></div>
+      <div class="field"><label>Plan (one per line, numbered for you)</label><textarea id="cr-plan" rows="5"></textarea></div>
+      <div class="chip-row" data-target="cr-plan" data-set="plan"></div>
+    </div>
+
+    <button class="btn-generate" onclick="generateChestReview()">Generate Chest Review</button>
+    <div class="output-box" id="out-chestreview">
+      <div class="output-label">Generated Note</div>
+      <div class="output-text" id="outtext-chestreview"></div>
+      <div class="output-actions">
+        <button class="btn-copy" onclick="copyOutput('outtext-chestreview', this)">Copy to Clipboard</button>
+        <button class="btn-save-history" onclick="saveToHistory('Chest Review', 'outtext-chestreview')">Save to History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ IM DISCHARGE ═══ -->
+  <div id="tpl-chestdc" class="hidden">
+    <div class="card">
+      <div class="card-title">Patient</div>
+      <div class="field"><label>Name</label><input type="text" id="cd-name" list="im-patients"></div>
+      <button type="button" class="btn-add-loss" onclick="copyForwardIM('cd')">Copy from last saved note for this patient</button>
+      <div class="field-row col2" style="margin-top:12px">
+        <div class="field"><label>Age (yrs)</label><input type="number" id="cd-age"></div>
+        <div class="field"><label>Sex</label><select id="cd-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Date of Admission</label><input type="date" id="cd-adm"></div>
+        <div class="field"><label>Date of Discharge</label><input type="date" id="cd-dod"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Discharge Diagnosis</div>
+      <div class="field"><label>One per line</label><textarea id="cd-dx" rows="3" placeholder="PTB / RVI defaulter&#10;Renal impairment (?acute on chronic)"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Discharge Medications</div>
+      <div class="field"><label>One per line</label><textarea id="cd-meds" rows="6"></textarea></div>
+      <div class="chip-row" data-target="cd-meds" data-set="meds"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Discharge Instructions</div>
+      <div class="field-row col2">
+        <div class="field"><label>Review In (weeks)</label><input type="number" id="cd-rev-wks" oninput="cdReviewDate()"></div>
+        <div class="field"><label>Review Date</label><input type="text" id="cd-rev-date" placeholder="DD/MM/26"></div>
+      </div>
+      <div class="field"><label>Review At</label><select id="cd-rev-where"><option value="CHEST CLINIC">Chest clinic</option><option value="OPD">OPD</option><option value="">Not stated</option></select></div>
+      <div class="field"><label>Other Instructions (one per line)</label><textarea id="cd-instr" rows="4"></textarea></div>
+      <div class="chip-row" data-target="cd-instr" data-set="dc"></div>
+      <div class="sub-toggle-row">
+        <label class="switch"><input type="checkbox" id="cd-counsel"><span class="switch-slider"></span></label>
+        <span class="switch-label">Discharge counselling done (adherence to anti-Kochs)</span>
+      </div>
+      <div class="field"><label>Doctor</label><input type="text" id="cd-doc" oninput="updateDocDropdown('cd-doc')"></div>
+      <div class="saved-doctors" id="saved-docs-cd"></div>
+    </div>
+
+    <button class="btn-generate" onclick="generateChestDC()">Generate IM Discharge</button>
+    <div class="output-box" id="out-chestdc">
+      <div class="output-label">Generated Note</div>
+      <div class="output-text" id="outtext-chestdc"></div>
+      <div class="output-actions">
+        <button class="btn-copy" onclick="copyOutput('outtext-chestdc', this)">Copy to Clipboard</button>
+        <button class="btn-save-history" onclick="saveToHistory('IM Discharge', 'outtext-chestdc')">Save to History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ ADDENDUM ═══ -->
+  <div id="tpl-addendum" class="hidden">
+    <div class="card">
+      <div class="card-title">Addendum</div>
+      <div class="field"><label>Name (optional)</label><input type="text" id="ad-name" list="im-patients"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Date</label><input type="date" id="ad-date"></div>
+        <div class="field"><label>Time</label><input type="time" id="ad-time"></div>
+      </div>
+      <div class="field"><label>Note</label><textarea id="ad-text" rows="5" placeholder="e.g. Police Hospital, 37 and Ridge currently have no beds available to accept the patient"></textarea></div>
+      <div class="field"><label>Doctor</label><input type="text" id="ad-doc" oninput="updateDocDropdown('ad-doc')"></div>
+      <div class="saved-doctors" id="saved-docs-ad"></div>
+    </div>
+    <button class="btn-generate" onclick="generateAddendum()">Generate Addendum</button>
+    <div class="output-box" id="out-addendum">
+      <div class="output-label">Generated Note</div>
+      <div class="output-text" id="outtext-addendum"></div>
+      <div class="output-actions">
+        <button class="btn-copy" onclick="copyOutput('outtext-addendum', this)">Copy to Clipboard</button>
+        <button class="btn-save-history" onclick="saveToHistory('Addendum', 'outtext-addendum')">Save to History</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="im-patients"></datalist>
+
   <!-- ═══════════════════════════════════════════ HISTORY ═══ -->
   <div id="tpl-history" class="hidden">
     <div class="history-section">
@@ -2829,14 +3165,13 @@ function updateGravidityLabels() {
 }
 
 // ── TEMPLATE NAVIGATION ──
-const templates = ['labs','transfusion','ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc','history'];
+const templates = ['labs','transfusion','ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc','chestclerk','chestreview','chestdc','addendum','history'];
 
 function showTemplate(name) {
   templates.forEach(t => document.getElementById('tpl-' + t).classList.add('hidden'));
   document.getElementById('tpl-' + name).classList.remove('hidden');
-  document.querySelectorAll('.sel-btn').forEach((b, i) => b.classList.remove('active'));
-  const idx = templates.indexOf(name);
-  document.querySelectorAll('.sel-btn')[idx].classList.add('active');
+  document.querySelectorAll('.sel-btn').forEach(b => b.classList.toggle('active', b.dataset.tpl === name));
+  if (IM_TEMPLATES.includes(name)) refreshIMPatients();
   if (name === 'history') renderHistory();
   if (name === 'discharge') updateDischargeMeds();
 }
@@ -2905,7 +3240,7 @@ function updateDocDropdown(inputId) {
 }
 
 function renderAllDocDropdowns() {
-  ['svd','cs','ap','rnd','dc','rec','anc','er','gc','lw','gt','gr','pn'].forEach(p => {
+  ['svd','cs','ap','rnd','dc','rec','anc','er','gc','lw','gt','gr','pn','cc','cr','cd','ad'].forEach(p => {
     const el = document.getElementById(p + '-doc');
     if (el) updateDocDropdown(p + '-doc');
   });
@@ -2971,6 +3306,7 @@ function restoreForm(state) {
   if (state.tpl === 'reception' && state.recDeliveryType) setRecDeliveryType(state.recDeliveryType);
   if (state.tpl === 'rounds' && state.roundsMode) setRoundsMode(state.roundsMode);
   if (state.tpl === 'gynaerec') setGRMode('note');
+  if (state.tpl === 'chestreview') setTimeout(updateDOA, 0);
   if (state.tpl === 'pnc') { setPNDelivery(state.values?.['pn-dtype'] || 'cs'); pnUterusTouched = true; }
   Object.entries(state.dynamic || {}).forEach(([cid, ids]) => rebuildDynamic(cid, ids));
 
@@ -3021,6 +3357,7 @@ function saveToHistory(type, textId) {
   history.unshift({ id: 'h' + Date.now().toString(36), type, tpl, text, state, time: histTime() });
   if (history.length > 50) history = history.slice(0, 50);
   storeHistory(history);
+  refreshIMPatients();
   showToast('Saved to history');
 }
 
@@ -4019,6 +4356,297 @@ PLAN + ${doc || surgeon || '?'}`;
   renderAllDocDropdowns();
 }
 
+// ══════════════════════════════════════════════════════
+// INTERNAL MEDICINE (CHEST / TB)
+// ══════════════════════════════════════════════════════
+const ODQ_CHEST = ['COUGH', 'SPUTUM', 'HAEMOPTYSIS', 'CHEST PAIN', 'DIB', 'FEVER', 'NIGHT SWEATS', 'WEIGHT LOSS', 'ANOREXIA', 'TB CONTACT'];
+const SE_CVS = ['ORTHOPNOEA', 'PND', 'PALPITATIONS', 'PEDAL SWELLING'];
+const SE_GIT = ['VOMITING', 'DIARRHOEA', 'MELAENA', 'ABDOMINAL PAIN'];
+const SE_GUS = ['DYSURIA', 'FREQUENCY', 'HAEMATURIA'];
+const SE_CNS = ['HEADACHE', 'SEIZURES', 'WEAKNESS'];
+
+const IM_CHIPS = {
+  plan: ['CONTINUE MANAGEMENT', 'CONTINUE ANTI-KOCHS', 'ENCOURAGE AMBULATION', 'ENCOURAGE LIBERAL ORAL FLUIDS',
+         'HIGH PROTEIN DIET', 'FOR DIETICIAN REVIEW', 'ENSURE PATIENT IS FEEDING ADEQUATELY', '2 HOURLY TURNING IN BED',
+         'TO DO MDR TESTING', 'TO INVOLVE SOCIAL WELFARE', 'COUNSEL RELATIVES ON PROGNOSIS', 'MONITOR VITALS CLOSELY'],
+  meds: ['TAB HRZE ? TABS DAILY (WT ? KG)', 'TAB HR ? TABS DAILY (WT ? KG)', 'TAB VITAMIN B6 50MG DAILY', 'TAB SEPTRIN 960MG DAILY'],
+  dc:   ['TO ADHERE TO MEDICATIONS', 'TO COMPLETE ANTI-KOCHS', 'EAT HIGH PROTEIN, BALANCED DIET', 'ENCOURAGE LIBERAL ORAL INTAKE',
+         'ENCOURAGE AMBULATION', 'TO REFILL ANTI-KOCHS ON ?', 'TO START ARVS ON ?'],
+};
+
+function isoToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fmtISO(iso) {
+  if (!iso) return '?';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y.slice(-2)}`;
+}
+function daysBetween(a, b) {
+  return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+function numbered(text) {
+  return (text || '').split('\n').map(s => s.trim()).filter(Boolean).map((s, i) => `${i + 1}. ${s}`).join('\n');
+}
+function tempText(t) {
+  if (!t) return 'AFEBRILE (?°C)';
+  return (parseFloat(t) >= 37.5 ? 'FEBRILE' : 'AFEBRILE') + ` (${t}°C)`;
+}
+function personWord(pre) {
+  return `${v(pre + '-agegrp')} ${v(pre + '-sex') === 'FEMALE' ? 'WOMAN' : 'MAN'}`;
+}
+function spo2Text(pre) {
+  const o2 = v(pre + '-o2') === 'O2';
+  return `SPO2- ${v(pre + '-spo2') || '?'}% ${o2 ? 'ON O2' + (v(pre + '-o2det') ? ' ' + v(pre + '-o2det') : '') : 'ON RA'}`;
+}
+function addLine(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = el.value.trim() ? el.value.replace(/\s+$/, '') + '\n' + text : text;
+  showToast('Added');
+}
+function buildChips() {
+  document.querySelectorAll('.chip-row').forEach(row => {
+    const items = IM_CHIPS[row.dataset.set] || [];
+    row.innerHTML = items.map(t => `<button type="button" class="im-chip">${t}</button>`).join('');
+    row.querySelectorAll('.im-chip').forEach((b, i) => b.onclick = () => addLine(row.dataset.target, items[i]));
+  });
+}
+
+function updateDOA() {
+  const adm = v('cr-adm'), dt = v('cr-date');
+  const el = document.getElementById('cr-doa-show');
+  if (!el) return;
+  el.textContent = adm && dt ? `DOA: ${daysBetween(adm, dt) + 1}` : 'DOA: ?';
+}
+
+function cdReviewDate() {
+  const wk = parseFloat(v('cd-rev-wks'));
+  if (isNaN(wk)) return;
+  const d = new Date(); d.setDate(d.getDate() + Math.round(wk * 7));
+  document.getElementById('cd-rev-date').value =
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
+}
+
+// Names of patients with saved chest notes, for the name dropdowns
+function refreshIMPatients() {
+  const dl = document.getElementById('im-patients');
+  if (!dl) return;
+  const names = new Set();
+  loadHistory().forEach(h => {
+    const vals = h.state?.values || {};
+    const n = vals['cc-name'] || vals['cr-name'] || vals['cd-name'];
+    if (n) names.add(n.trim().toUpperCase());
+  });
+  dl.innerHTML = [...names].map(n => `<option value="${escGR(n)}">`).join('');
+}
+
+// Fill a review or discharge from the most recent saved clerking or review of the same patient
+function copyForwardIM(pre) {
+  const name = v(pre + '-name').toUpperCase();
+  if (!name) { showToast('Enter the patient name first'); return; }
+  const hit = loadHistory().find(h => {
+    const vals = h.state?.values || {};
+    return ['chestclerk', 'chestreview'].includes(h.state?.tpl) &&
+      ((vals['cc-name'] || vals['cr-name'] || '').trim().toUpperCase() === name);
+  });
+  if (!hit) { showToast('No saved clerking or review for this name'); return; }
+  const s = hit.state.values;
+  const isReview = hit.state.tpl === 'chestreview';
+  const set = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== '') el.value = val; };
+  set(pre + '-age', isReview ? s['cr-age'] : s['cc-age']);
+  set(pre + '-sex', isReview ? s['cr-sex'] : s['cc-sex']);
+  set(pre + '-adm', isReview ? s['cr-adm'] : s['cc-date']);
+  const dx = isReview ? s['cr-dx'] : (s['cc-imp'] || '').split('\n').map(x => x.trim()).filter(Boolean).join('; ');
+  if (pre === 'cr') {
+    set('cr-dx', dx);
+    set('cr-agegrp', isReview ? s['cr-agegrp'] : s['cc-agegrp']);
+    set('cr-gen', isReview ? s['cr-gen'] : undefined);
+    if (isReview) set('cr-meds', s['cr-meds']);
+    set('cr-doc', isReview ? s['cr-doc'] : s['cc-doc']);
+    updateDOA();
+  } else {
+    set('cd-dx', isReview ? (s['cr-dx'] || '').split(/;\s*/).join('\n') : s['cc-imp']);
+    if (isReview) set('cd-meds', s['cr-meds']);
+  }
+  showToast('Copied from note saved ' + hit.time);
+}
+
+function generateChestClerk() {
+  const doc = v('cc-doc').toUpperCase();
+  saveDoctorName(doc);
+  const from = v('cc-from') === 'TRANSFERRED IN'
+    ? `TRANSFERRED IN${v('cc-fromward') ? ' FROM ' + v('cc-fromward') : ''}` : v('cc-from');
+
+  let odq = getODQString('odq-cc', ODQ_CHEST);
+  if (v('cc-odq-extra')) odq += '\n' + v('cc-odq-extra');
+
+  const tb = [];
+  if (v('cc-tbcat')) tb.push('CATEGORY: ' + v('cc-tbcat'));
+  if (v('cc-tbhx')) tb.push(v('cc-tbhx'));
+  const rvi = document.getElementById('cc-rvi').checked
+    ? `RVI: DIAGNOSED ${v('cc-rvi-dx') || '?'}, HAART: ${v('cc-rvi-haart') || '?'}${v('cc-rvi-cd4') ? ', CD4/VL: ' + v('cc-rvi-cd4') : ''}` : '';
+
+  const sh = [v('cc-alcohol'), v('cc-smoke') + (v('cc-smoke-det') ? ' (' + v('cc-smoke-det') + ')' : '')];
+  if (v('cc-occ')) sh.push('OCCUPATION: ' + v('cc-occ'));
+  if (v('cc-marital')) sh.push(v('cc-marital'));
+  if (v('cc-lives')) sh.push('LIVES AT ' + v('cc-lives'));
+  sh.push(v('cc-nhis'));
+
+  const rsParts = [`RR- ${v('cc-rr') || '?'} CPM`, spo2Text('cc')];
+  ['cc-rs-insp', 'cc-rs-perc', 'cc-rs-ausc'].forEach(id => { if (v(id)) rsParts.push(v(id)); });
+
+  const inv = [];
+  if (v('cc-gx')) inv.push(`GENEXPERT${v('cc-gx-date') ? ' (' + v('cc-gx-date') + ')' : ''}: ${v('cc-gx')}${v('cc-rif') ? ', ' + v('cc-rif') : ''}`);
+  if (v('cc-cxr')) inv.push('CXR: ' + v('cc-cxr'));
+  if (v('cc-labs')) inv.push(v('cc-labs'));
+
+  const out = `CHEST NOTES
+DATE: ${fmtISO(v('cc-date'))}
+NAME: ${v('cc-name') || '?'}, ${v('cc-age') || '?'} YRS, ${v('cc-sex')}
+${from}
+
+C/O:
+${numbered(v('cc-co')) || '?'}
+${v('cc-bg') ? '\nBACKGROUND:\n' + v('cc-bg') + '\n' : ''}
+HPC:
+${v('cc-hpc') || '?'}
+
+ODQ: ${odq}
+
+SYSTEMIC ENQUIRY
+CVS: ${getODQString('odq-cc-cvs', SE_CVS)}
+GIT: ${getODQString('odq-cc-git', SE_GIT)}
+GUS: ${getODQString('odq-cc-gus', SE_GUS)}
+CNS: ${getODQString('odq-cc-cns', SE_CNS)}
+${tb.length || rvi ? '\nTB / RVI HISTORY\n' + [...tb, rvi].filter(Boolean).join('\n') + '\n' : ''}
+PMH/PSH: ${v('cc-pmh') || '?'}
+DRUG HISTORY: ${v('cc-drug') || '?'}
+ALLERGIES: ${v('cc-allergy') || '?'}
+FHX: ${v('cc-fhx') || '?'}
+SH: ${sh.join(', ')}
+
+O/E: ${personWord('cc')}, ${v('cc-gen') ? v('cc-gen') + ', ' : ''}${v('cc-distress')}, ${v('cc-pale')}, ${v('cc-jaundice')}, ${v('cc-lymph')}, ${v('cc-oedema')}, ${v('cc-hyd')}, ${tempText(v('cc-temp'))}
+
+RS: ${rsParts.join(', ')}
+CVS: P- ${v('cc-pr') || '?'} BPM, BP- ${v('cc-bp') || '?/?'} MMHG, ${v('cc-cvs') || '?'}
+ABD: ${v('cc-abd') || '?'}
+CNS: ${v('cc-cns') || '?'}${v('cc-exam-extra') ? '\n' + v('cc-exam-extra') : ''}
+${inv.length ? '\nINVESTIGATIONS\n' + inv.join('\n') + '\n' : ''}
+IMPRESSION:
+${numbered(v('cc-imp')) || '?'}
+
+PLAN + ${doc || '?'}
+${numbered(v('cc-plan')) || '?'}`;
+
+  showIMOutput('chestclerk', out);
+}
+
+function generateChestReview() {
+  const doc = v('cr-doc').toUpperCase();
+  saveDoctorName(doc);
+  const adm = v('cr-adm'), dt = v('cr-date') || isoToday();
+  const doa = adm ? daysBetween(adm, dt) + 1 : '?';
+  const resp = [`RR- ${v('cr-rr') || '?'} CPM`, spo2Text('cr')];
+  if (v('cr-chest')) resp.push(v('cr-chest'));
+
+  const out = `CHEST REVIEW  ${fmtISO(dt)}
+NAME: ${v('cr-name') || '?'}, ${v('cr-age') || '?'} YRS, ${v('cr-sex')}
+DOA: ${doa}
+DIAGNOSIS: ${v('cr-dx') || '?'}
+
+C/O: ${v('cr-co') || 'NIL'}
+${v('cr-meds') ? '\nCURRENT MEDICATIONS:\n' + v('cr-meds') + '\n' : ''}
+O/E: ${personWord('cr')}, ${v('cr-gen') ? v('cr-gen') + ', ' : ''}${v('cr-distress')}, ${v('cr-pale')}, ${v('cr-jaundice')}, ${v('cr-lymph')}, ${v('cr-oedema')}, ${tempText(v('cr-temp'))}
+CVS: P- ${v('cr-pr') || '?'} BPM, BP- ${v('cr-bp') || '?/?'} MMHG
+RESP: ${resp.join(', ')}
+CNS: ${v('cr-cns') || '?'}${v('cr-exam-extra') ? '\n' + v('cr-exam-extra') : ''}
+${v('cr-updates') ? '\nUPDATES:\n' + v('cr-updates') + '\n' : ''}
+PLAN + ${doc || '?'}
+${numbered(v('cr-plan')) || '?'}`;
+
+  showIMOutput('chestreview', out);
+}
+
+function generateChestDC() {
+  const doc = v('cd-doc').toUpperCase();
+  saveDoctorName(doc);
+  const instr = [];
+  if (v('cd-rev-date') || v('cd-rev-wks')) {
+    instr.push(`TO REVIEW${v('cd-rev-where') ? ' AT ' + v('cd-rev-where') : ''} ${v('cd-rev-date') ? 'ON ' + v('cd-rev-date') : 'IN ' + v('cd-rev-wks') + ' WEEKS'}`);
+  }
+  v('cd-instr').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => instr.push(s));
+  const los = v('cd-adm') && v('cd-dod') ? daysBetween(v('cd-adm'), v('cd-dod')) : null;
+
+  const out = `DISCHARGE SUMMARY
+NAME: ${v('cd-name') || '?'}, ${v('cd-age') || '?'} YRS, ${v('cd-sex')}
+DATE OF ADMISSION: ${fmtISO(v('cd-adm'))}
+DATE OF DISCHARGE: ${fmtISO(v('cd-dod') || isoToday())}${los !== null ? '\nLENGTH OF STAY: ' + los + (los === 1 ? ' DAY' : ' DAYS') : ''}
+
+DISCHARGE DIAGNOSIS:
+${numbered(v('cd-dx')) || '?'}
+
+DISCHARGE MEDICATIONS:
+${numbered(v('cd-meds')) || '?'}
+
+DISCHARGE INSTRUCTIONS:
+${numbered(instr.join('\n')) || '?'}
+${document.getElementById('cd-counsel').checked ? '\nDISCHARGE COUNSELLING DONE. PATIENT ENCOURAGED TO CONTINUE ANTI-KOCHS TO COMPLETION AND ADHERE TO MANAGEMENT TO PREVENT DEFAULT.\n' : ''}
+${doc || 'DR ?'}`;
+
+  showIMOutput('chestdc', out);
+}
+
+function generateAddendum() {
+  const doc = v('ad-doc').toUpperCase();
+  saveDoctorName(doc);
+  const out = `ADDENDUM  ${fmtISO(v('ad-date') || isoToday())}${v('ad-time') ? ' ' + v('ad-time') : ''}${v('ad-name') ? '\nNAME: ' + v('ad-name') : ''}
+
+${v('ad-text') || '?'}
+
+${doc || 'DR ?'}`;
+  showIMOutput('addendum', out);
+}
+
+function showIMOutput(tpl, out) {
+  document.getElementById('outtext-' + tpl).textContent = U(out.replace(/\n{3,}/g, '\n\n'));
+  document.getElementById('out-' + tpl).classList.add('visible');
+  document.getElementById('out-' + tpl).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderAllDocDropdowns();
+}
+
+function initIM() {
+  buildODQ('odq-cc', ODQ_CHEST);
+  buildODQ('odq-cc-cvs', SE_CVS);
+  buildODQ('odq-cc-git', SE_GIT);
+  buildODQ('odq-cc-gus', SE_GUS);
+  buildODQ('odq-cc-cns', SE_CNS);
+  buildChips();
+  ['cc-date', 'cr-date', 'cd-dod', 'ad-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = isoToday(); });
+  refreshIMPatients();
+}
+
+// ── APP MODE: Internal Medicine or O&G ──
+const OG_TEMPLATES = ['ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc'];
+const IM_TEMPLATES = ['chestclerk','chestreview','chestdc','addendum'];
+function getAppMode() {
+  try { return localStorage.getItem('drekd_mode') || 'im'; } catch { return 'im'; }
+}
+function setAppMode(mode, keepTemplate) {
+  try { localStorage.setItem('drekd_mode', mode); } catch {}
+  document.querySelectorAll('.sel-btn').forEach(b => {
+    const t = b.dataset.tpl;
+    const hide = (mode === 'im' && OG_TEMPLATES.includes(t)) || (mode === 'og' && IM_TEMPLATES.includes(t));
+    b.classList.toggle('hidden', hide);
+  });
+  document.getElementById('mode-im')?.classList.toggle('active', mode === 'im');
+  document.getElementById('mode-og')?.classList.toggle('active', mode === 'og');
+  document.getElementById('app-title').textContent = mode === 'im' ? 'Template Generator' : 'Mat 4 Template Generator';
+  document.getElementById('app-sub').textContent = mode === 'im' ? 'KBTH · Internal Medicine · Chest' : 'Team A · KBTH OBS & GYN';
+  if (!keepTemplate) showTemplate(mode === 'im' ? 'chestclerk' : 'ppsvd');
+}
+
 // ── NEW PATIENT (clear form) ──
 // A snapshot of every template as it looks on first load; clearing restores it.
 const BLANK_FORMS = {};
@@ -4440,8 +5068,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Read URL param to open specific template directly
   const urlParams = new URLSearchParams(window.location.search);
   const tplParam = urlParams.get('tpl');
+  initIM();
   if (tplParam && templates.includes(tplParam)) {
+    setAppMode(OG_TEMPLATES.includes(tplParam) ? 'og' : (IM_TEMPLATES.includes(tplParam) ? 'im' : getAppMode()), true);
     showTemplate(tplParam);
+  } else {
+    setAppMode(getAppMode());
   }
 
   // Set today's date in date fields
