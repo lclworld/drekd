@@ -21,8 +21,8 @@
   --blue-soft: #EAF3FC;
   --blue-text: #1A5C99;
 
-  --leave-bg:    #F5F5F5;
-  --leave-border:#CCCCCC;
+  --leave-bg:    #FFFFFF;
+  --leave-border:#9A9AAA;
   --leave-text:  #888888;
 
   --red:      #E03131;
@@ -185,6 +185,7 @@ body {
 .day-cell.is-possible { border-color: var(--lilac); background: var(--lilac-soft); }
 .day-cell.is-leave    { background: var(--leave-bg); border-color: var(--leave-border); }
 .day-cell.is-duty { border-color: var(--red); background: var(--red-soft); }
+.day-cell.is-external { border-color: var(--blue); background: #D9EAFB; }
 .day-cell.is-afterwork { border-color: var(--teal); background: var(--teal-soft); }
 
 .day-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; line-height: 1; }
@@ -222,7 +223,7 @@ body {
 .ytab { background:var(--bg); border:1.5px solid var(--border); color:var(--muted); padding:6px 12px; border-radius:var(--radius-sm); font-family:'Poppins',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; }
 .ytab.active { background:var(--text); border-color:var(--text); color:var(--white); }
 .month-tabs { display:flex; gap:6px; }
-.t-external { background:#F1F3F8; color:#5B6478; border:1px dashed #9AA3B8; }
+.t-external { background:#D9EAFB; color:#134B7F; border:1px solid #4A90D9; }
 .list-wrap { padding: 12px 14px 28px; display: none; }
 .list-wrap.visible { display: block; }
 .list-month-section { display: none; }
@@ -243,6 +244,7 @@ body {
 .list-row.row-possible  { background: var(--lilac-soft); border-color: var(--lilac); }
 .list-row.row-leave     { background: var(--leave-bg);   border-color: var(--leave-border); }
 .list-row.row-duty { background: var(--red-soft); border-color: var(--red); }
+.list-row.row-external { background: #D9EAFB; border-color: var(--blue); }
 .list-row.row-afterwork { background: var(--teal-soft);  border-color: var(--teal); }
 
 .list-date { width: 58px; flex-shrink: 0; font-size: 11px; font-weight: 600; color: var(--muted); padding-top: 2px; }
@@ -277,12 +279,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 </div>
 
 <div class="legend">
-  <div class="legend-item"><div class="ldot" style="background:#FFFBEA;border:1px solid #F5C518"></div>Efua intensive (MAT)</div>
-  <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>Efua flexible (Gynae)</div>
-  <div class="legend-item"><div class="ldot" style="background:#EAF3FC;border:1px solid #4A90D9"></div>Efua lighter (OBS ER / LW1 / MAT Float)</div>
-  <div class="legend-item"><div class="ldot" style="background:#F5F5F5;border:1px solid #CCC"></div>Efua on leave or off</div>
-  
-  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>On call / 30hr shift / Duty weekend</div>
+  <div class="legend-item"><div class="ldot" style="background:#D9EAFB;border:1px solid #4A90D9"></div>External (Chest, Renal, Rheum), on call to 8pm</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>PS4 call (4 day duty)</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>PS ward, flexible</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFFFFF;border:1px solid #CCC"></div>Efua on leave</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF0F5;border:1.5px solid #FF2D78"></div>♡ Love window</div>
   <div class="legend-item"><div class="ldot" style="background:#F5EEFF;border:1.5px solid #9B59B6"></div>♡ Possible</div>
@@ -374,8 +374,9 @@ const dutyWeekends = new Set([
 ]);
 
 // PS4 call: Nov 30 was her first call. No other PS4 calls are known yet.
-const ps4CallDays = new Map([['2026-11-30','PS4 Call']]);
-// Chest rotation (Dec 3 to 20): days assigned to her, on call until 8pm. Her other chest days are off.
+// PS4 4 day duty: Nov 30 was the first call, then every 4th day. Only counts on days she is on PS4.
+const ps4CycleDay = ds => { const n = Math.round((new Date(ds) - new Date('2026-11-30')) / 86400000); return n >= 0 && n % 4 === 0; };
+// Chest: officially there every day until 8pm. These are the days she is actually assigned. The other chest days are an internal arrangement (off), which count as love windows when KT is off.
 const chestWorkDays = new Set(['2026-12-04','2026-12-05','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-14','2026-12-15','2026-12-16']);
 
 // ─── KT SCHEDULE ─────────────────────────────────────────────────────────────
@@ -483,12 +484,14 @@ function getDayFlags(dateStr) {
   const ktLabel = ktR ? ktR.label : null;
   const inPS4   = st === 'PS4';
   const inChest   = st === 'CHEST';
-  const chestWork = inChest;   // officially there every day until 8pm; the off days were only an internal arrangement
-  const extWork   = st === 'RENAL' || st === 'RHEUM';   // external rotations: every day on call to 8pm
-  const ps4Duty   = (inPS4 && ps4CallDays.has(dateStr)) || chestWork || extWork;
-  const callLabel = chestWork ? 'Chest, on call to 8pm' : (extWork ? stLabel(st).replace(' (ext)','')+', on call to 8pm' : (ps4Duty ? ps4CallDays.get(dateStr) : null));
-  const offDay    = inChest && !chestWork;
-  const ps4Pending = inPS4 && !ps4Duty;
+  const extDay    = EXTERNAL.has(st);                       // chest, renal, rheum: officially on call to 8pm every day
+  const chestCall = inChest && chestWorkDays.has(dateStr);
+  const offDay    = inChest && !chestCall;                  // chest internal arrangement: actually off
+  const ps4Call   = inPS4 && ps4CycleDay(dateStr);
+  const ps4Duty   = ps4Call;                                // red 4 day duty
+  const extName   = extDay ? stLabel(st).replace(' (ext)','') : '';
+  const callLabel = ps4Call ? 'PS4 Call' : (extDay ? extName + ', on call to 8pm' : null);
+  const ps4Pending = inPS4 && !ps4Call;                     // PS ward day, flexible
   const noShift = inPS4 || EXTERNAL.has(st);
   const fri = noShift ? false : isFri(dateStr);
   const sat = noShift ? false : isSat(dateStr);
@@ -505,12 +508,12 @@ function getDayFlags(dateStr) {
     } else if (LIGHTER.has(st)) {
       love = computeWeekLighterOverlap(dateStr);
     }
-    if (FLEXIBLE.has(st) && isMonToThu(dateStr) && !duty && !dutyMon) {
+    if ((FLEXIBLE.has(st) || ps4Pending) && isMonToThu(dateStr) && !duty && !dutyMon) {
       afterwork = true;
     }
   }
 
-  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending };
+  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending, extDay };
 }
 
 // ─── BUILD ───────────────────────────────────────────────────────────────────
@@ -579,17 +582,20 @@ function buildCell(dateStr, d) {
   else if (f.love==='possible') cls+=' is-possible';
   else if (f.afterwork) cls+=' is-afterwork';
   else if (f.ps4Duty) cls+=' is-duty';
-  else if (f.st==='LEAVE' || f.offDay) cls+=' is-leave';
+  else if (f.extDay) cls+=' is-external';
+  else if (f.st==='LEAVE') cls+=' is-leave';
 
   let html=`<span class="day-num">${d}</span>`;
 
   // Efua tag
   if (f.st==='LEAVE') {
     html+=`<span class="tag t-leave">E: On Leave</span>`;
-  } else if (f.offDay) {
-    html+=`<span class="tag t-leave">E: Off</span>`;
+  } else if (f.offDay && f.love) {
+    html+=`<span class="tag t-leave">E: Chest, internal off</span>`;
+  } else if (f.extDay) {
+    html+=`<span class="tag t-external">E: ${f.callLabel}</span>`;
   } else if (f.ps4Pending) {
-    html+=`<span class="tag t-external">E: PS4, call list pending</span>`;
+    html+=`<span class="tag t-flexible">E: PS ward, flexible</span>`;
   } else if (f.ps4Duty) {
     html+=`<span class="tag t-red">E: ${f.callLabel}</span>`;
   } else if (f.duty && f.sun) {
@@ -638,13 +644,15 @@ function buildListRow(dateStr, d) {
   else if (f.love==='possible') rowCls+=' row-possible';
   else if (f.afterwork) rowCls+=' row-afterwork';
   else if (f.ps4Duty) rowCls+=' row-duty';
-  else if (st==='LEAVE' || f.offDay) rowCls+=' row-leave';
+  else if (f.extDay) rowCls+=' row-external';
+  else if (st==='LEAVE') rowCls+=' row-leave';
 
   let tags='';
   if (st==='LEAVE') tags+=`<span class="tag t-leave">Efua: On Leave</span>`;
-  else if (f.offDay) tags+=`<span class="tag t-leave">Efua: Off</span>`;
-  else if (f.ps4Pending) tags+=`<span class="tag t-external">Efua: PS4, call list pending</span>`;
-  else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: ${f.callLabel.replace('to 8pm','until 8pm')}</span>`;
+  else if (f.offDay && f.love) tags+=`<span class="tag t-leave">Efua: Chest, internal off</span>`;
+  else if (f.extDay) tags+=`<span class="tag t-external">Efua: ${f.callLabel.replace('to 8pm','until 8pm')}</span>`;
+  else if (f.ps4Pending) tags+=`<span class="tag t-flexible">Efua: PS ward · flexible</span>`;
+  else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: PS4 call · 12 hours</span>`;
   else if (f.duty&&f.sun) tags+=`<span class="tag t-red">Efua: Duty Weekend · 6am–Mon 8pm</span>`;
   else if (f.dutyMon) tags+=`<span class="tag t-red">Efua: Duty Mon · until 8pm</span>`;
   else if (f.fri&&st) tags+=`<span class="tag t-red">Efua: 30hr shift · 6am–Sat 12pm</span>`;
