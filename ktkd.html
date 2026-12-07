@@ -348,11 +348,15 @@ setRange('2026-11-06','2026-11-08','MAT_FLOAT');
 setRange('2026-11-09','2026-11-15','LW1');
 setRange('2026-11-16','2026-11-22','GYNAE2');
 setRange('2026-11-23','2026-11-29','GYNAE1');
-// Internal Medicine (Medical Four, PS4). Dec 3 to 20 is her chest rotation (external).
-// The earlier external list was replaced, so nothing after Dec 20 is known yet.
+// Internal Medicine (Medical Four, PS4) with her external rotations from the Dec 7 list.
+// Chest Dec 3 to 21, Renal Feb 2 to 22, Rheumatology Mar 16 to Apr 5. Everything else is PS4.
 setRange('2026-11-30','2026-12-02','PS4');
-setRange('2026-12-03','2026-12-20','CHEST');
-setRange('2026-12-21','2027-06-01','PS4');
+setRange('2026-12-03','2026-12-21','CHEST');
+setRange('2026-12-22','2027-02-01','PS4');
+setRange('2027-02-02','2027-02-22','RENAL');
+setRange('2027-02-23','2027-03-15','PS4');
+setRange('2027-03-16','2027-04-05','RHEUM');
+setRange('2027-04-06','2027-06-01','PS4');
 
 // ─── DUTY WEEKENDS ────────────────────────────────────────────────────────────
 const dutyWeekends = new Set([
@@ -404,7 +408,7 @@ function ktStatus(ds) {
 const INTENSIVE = new Set(['MAT1','MAT2','PS4']);
 const FLEXIBLE  = new Set(['GYNAE1','GYNAE2']);
 const LIGHTER   = new Set(['OBS_ER','LW1','MAT_FLOAT']);
-const EXTERNAL  = new Set(['CHEST']);
+const EXTERNAL  = new Set(['CHEST','RENAL','RHEUM']);
 
 function stLabel(s) {
   return {
@@ -412,7 +416,7 @@ function stLabel(s) {
     GYNAE1:'Gynae 1', GYNAE2:'Gynae 2',
     OBS_ER:'OBS ER', LW1:'LW 1',
     MAT_FLOAT:'MAT Float', LEAVE:'On Leave',
-    CHEST:'Chest (ext)'
+    CHEST:'Chest (ext)', RENAL:'Renal (ext)', RHEUM:'Rheumatology (ext)'
   }[s] || s;
 }
 
