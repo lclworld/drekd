@@ -281,7 +281,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>Efua flexible (Gynae)</div>
   <div class="legend-item"><div class="ldot" style="background:#EAF3FC;border:1px solid #4A90D9"></div>Efua lighter (OBS ER / LW1 / MAT Float)</div>
   <div class="legend-item"><div class="ldot" style="background:#F5F5F5;border:1px solid #CCC"></div>Efua on leave or off</div>
-  <div class="legend-item"><div class="ldot" style="background:#F1F3F8;border:1px dashed #9AA3B8"></div>External rotation (hours to be confirmed)</div>
+  
   <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>On call / 30hr shift / Duty weekend</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF0F5;border:1.5px solid #FF2D78"></div>♡ Love window</div>
@@ -486,8 +486,9 @@ function getDayFlags(dateStr) {
   const inPS4   = st === 'PS4';
   const inChest   = st === 'CHEST';
   const chestWork = inChest && chestWorkDays.has(dateStr);
-  const ps4Duty   = (inPS4 && ps4CallDays.has(dateStr)) || chestWork;
-  const callLabel = chestWork ? 'Chest, on call to 8pm' : (ps4Duty ? ps4CallDays.get(dateStr) : null);
+  const extWork   = st === 'RENAL' || st === 'RHEUM';   // external rotations: every day on call to 8pm
+  const ps4Duty   = (inPS4 && ps4CallDays.has(dateStr)) || chestWork || extWork;
+  const callLabel = chestWork ? 'Chest, on call to 8pm' : (extWork ? stLabel(st).replace(' (ext)','')+', on call to 8pm' : (ps4Duty ? ps4CallDays.get(dateStr) : null));
   const offDay    = inChest && !chestWork;
   const ps4Pending = inPS4 && !ps4Duty;
   const noShift = inPS4 || EXTERNAL.has(st);
