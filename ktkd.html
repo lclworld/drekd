@@ -381,6 +381,9 @@ const dutyWeekends = new Set([
 // PS4 4 day duty: Nov 30 was the first call, then every 4th day. Only counts on days she is on PS4.
 // Real PS4 duty assignments for Efua (from the schedule draft, Dec 2026). After Jan 9 only the 4 day duty dates are known.
 const ps4Assigned = new Map([['2026-12-24','Ward Cover'],['2026-12-28','Ward Night'],['2027-01-05','ER Night'],['2027-01-09','Ward Cover']]);
+// PS4 holidays: Jan 1 is her off day, Jan 8 is a holiday where she only does reviews.
+const ps4OffDays = new Set(['2027-01-01']);
+const ps4ReviewDays = new Set(['2027-01-08']);
 const ps4CycleDay = ds => { const n = Math.round((new Date(ds) - new Date('2026-11-30')) / 86400000); return n >= 0 && n % 4 === 0; };
 // Chest: officially there every day until 8pm. These are the days she is actually assigned. The other chest days are an internal arrangement (off), which count as love windows when KT is off.
 const chestWorkDays = new Set(['2026-12-04','2026-12-05','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-14','2026-12-15','2026-12-16']);
@@ -492,12 +495,14 @@ function getDayFlags(dateStr) {
   const inChest   = st === 'CHEST';
   const extDay    = EXTERNAL.has(st);                       // chest, renal, rheum: officially on call to 8pm every day
   const chestCall = inChest && chestWorkDays.has(dateStr);
-  const offDay    = inChest && !chestCall;                  // chest internal arrangement: actually off
+  const holidayOff = inPS4 && ps4OffDays.has(dateStr);
+  const reviewsOnly = inPS4 && ps4ReviewDays.has(dateStr);
+  const offDay    = (inChest && !chestCall) || holidayOff;   // chest internal arrangement or holiday off
   const ps4Call   = inPS4 && (ps4Assigned.has(dateStr) || (dateStr > '2027-01-09' && ps4CycleDay(dateStr)));
   const ps4Duty   = ps4Call;                                // red 4 day duty
   const extName   = extDay ? stLabel(st).replace(' (ext)','') : '';
   const callLabel = ps4Call ? (ps4Assigned.has(dateStr) ? 'PS4 ' + ps4Assigned.get(dateStr) : 'PS4 Call, station pending') : (extDay ? extName + ', on call to 8pm' : null);
-  const ps4Pending = inPS4 && !ps4Call;                     // PS ward day, flexible
+  const ps4Pending = inPS4 && !ps4Call && !holidayOff && !reviewsOnly;                     // PS ward day, flexible
   const noShift = inPS4 || EXTERNAL.has(st);
   const fri = noShift ? false : isFri(dateStr);
   const sat = noShift ? false : isSat(dateStr);
@@ -519,7 +524,7 @@ function getDayFlags(dateStr) {
     }
   }
 
-  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending, extDay };
+  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending, extDay, holidayOff, reviewsOnly };
 }
 
 // ─── BUILD ───────────────────────────────────────────────────────────────────
@@ -589,13 +594,17 @@ function buildCell(dateStr, d) {
   else if (f.afterwork) cls+=' is-afterwork';
   else if (f.ps4Duty) cls+=' is-duty';
   else if (f.extDay) cls+=' is-external';
-  else if (f.st==='LEAVE') cls+=' is-leave';
+  else if (f.st==='LEAVE' || f.holidayOff) cls+=' is-leave';
 
   let html=`<span class="day-num">${d}</span>`;
 
   // Efua tag
   if (f.st==='LEAVE') {
     html+=`<span class="tag t-leave">E: On Leave</span>`;
+  } else if (f.holidayOff) {
+    html+=`<span class="tag t-leave">E: Off (holiday)</span>`;
+  } else if (f.reviewsOnly) {
+    html+=`<span class="tag t-flexible">E: Reviews only (holiday)</span>`;
   } else if (f.offDay && f.love) {
     html+=`<span class="tag t-leave">E: Chest, internal off</span>`;
   } else if (f.extDay) {
@@ -651,10 +660,12 @@ function buildListRow(dateStr, d) {
   else if (f.afterwork) rowCls+=' row-afterwork';
   else if (f.ps4Duty) rowCls+=' row-duty';
   else if (f.extDay) rowCls+=' row-external';
-  else if (st==='LEAVE') rowCls+=' row-leave';
+  else if (st==='LEAVE' || f.holidayOff) rowCls+=' row-leave';
 
   let tags='';
   if (st==='LEAVE') tags+=`<span class="tag t-leave">Efua: On Leave</span>`;
+  else if (f.holidayOff) tags+=`<span class="tag t-leave">Efua: Off (holiday)</span>`;
+  else if (f.reviewsOnly) tags+=`<span class="tag t-flexible">Efua: Reviews only (holiday)</span>`;
   else if (f.offDay && f.love) tags+=`<span class="tag t-leave">Efua: Chest, internal off</span>`;
   else if (f.extDay) tags+=`<span class="tag t-external">Efua: ${f.callLabel.replace('to 8pm','until 8pm')}</span>`;
   else if (f.ps4Pending) tags+=`<span class="tag t-flexible">Efua: PS ward · flexible</span>`;
