@@ -534,6 +534,27 @@
   .sys-head .mode-toggle { margin: 0; }
   .sys-block > div[id$="-wrap"] { margin-top: 10px; }
   .sm-med { border-bottom: 1px dashed var(--border); margin-bottom: 8px; }
+  .pack-pick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .pack-pick { background: var(--white); color: var(--navy); border: 1.5px solid var(--border); border-radius: 999px; padding: 6px 11px; font: 600 11.5px 'Poppins', sans-serif; cursor: pointer; }
+  .pack-pick.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pk-pack { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .pk-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--navy); font-size: 13.5px; margin-bottom: 6px; }
+  .pk-head .btn-add-loss { margin: 0; }
+  .pk-gname { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 10px 0 4px; }
+  .pk-item { margin-bottom: 4px; }
+  .pk-tap { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; background: #F3F4F6; color: #9AA3AF; border: 1.5px solid transparent; border-radius: 8px; padding: 8px 10px; font: 500 12.5px 'Poppins', sans-serif; cursor: pointer; }
+  .pk-sign { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: #E5E7EB; color: #9AA3AF; flex-shrink: 0; }
+  .state-pos .pk-tap { background: #FDECEC; color: #7A1E1E; border-color: #F3B4B4; }
+  .state-pos .pk-sign { background: #C0392B; color: #fff; }
+  .state-neg .pk-tap { background: #EAF6EE; color: #1E5C34; border-color: #B7E1C4; }
+  .state-neg .pk-sign { background: #2F7A46; color: #fff; }
+  .pk-desc { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 4px 4px 32px; }
+  .pk-desc input { flex: 1 1 140px; font: 12px 'Poppins', sans-serif; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 6px; }
+  .pk-chip { background: #fff; border: 1.5px solid var(--border); color: var(--navy); border-radius: 999px; padding: 4px 9px; font: 600 10.5px 'Poppins', sans-serif; cursor: pointer; }
+  .pk-chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pk-special { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 4px 2px; color: var(--navy); font-weight: 600; }
+  .pk-special span { flex: 1; }
+  .pk-special input, .pk-special select { flex: 1; font: 12px 'Poppins', sans-serif; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 6px; }
   .toast.show { transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -2703,7 +2724,15 @@ VITAMIN C</textarea></div>
       <div class="field"><label>Presenting Complaints (one per line, with duration)</label><textarea id="cc-co" rows="3" placeholder="Easy fatigability, palpitations x 2/52&#10;Headache, cough x 5/7"></textarea></div>
       <div class="field"><label>Background (optional)</label><textarea id="cc-bg" rows="2" placeholder="e.g. Known hypertensive on amlodipine, known RVI on HAART"></textarea></div>
       <div class="field"><label>HPC</label><textarea id="cc-hpc" rows="6"></textarea></div>
-      <div class="field"><label>ODQ (relevant positives and negatives)</label><textarea id="cc-odq-extra" rows="3" placeholder="e.g. Fever+, chills+, neck stiffness-, photophobia-, bleeding gums+"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">ODQ Packs</div>
+      <div class="reminder-note" style="margin-bottom:10px">Tap the working diagnosis. Then tap each question: + , then − , then back to grey. Grey means not asked or does not apply, and never prints.</div>
+      <input type="hidden" id="cc-packs" value="">
+      <div id="cc-pack-pick" class="pack-pick-row"></div>
+      <div id="cc-pack-body"></div>
+      <div class="field" style="margin-top:12px"><label>Other ODQ (optional, prints after the packs)</label><textarea id="cc-odq-extra" rows="2" placeholder="Anything the packs do not cover"></textarea></div>
     </div>
 
     <div class="card">
@@ -3558,7 +3587,7 @@ function restoreForm(state) {
   if (state.tpl === 'rounds' && state.roundsMode) setRoundsMode(state.roundsMode);
   if (state.tpl === 'gynaerec') setGRMode('note');
   if (state.tpl === 'chestreview') setTimeout(updateDOA, 0);
-  if (state.tpl === 'chestclerk') setTimeout(syncSysToggles, 0);
+  if (state.tpl === 'chestclerk') setTimeout(() => { syncSysToggles(); renderPacks(); }, 0);
   if (state.tpl === 'casesum') setTimeout(() => { setSMMode(state.values?.['sm-mode'] || 'new'); smDOA(); renderSMMedDays(); }, 0);
   if (state.tpl === 'addendum') setTimeout(() => setWNMode(state.values?.['wn-mode'] || 'death'), 0);
   if (state.tpl === 'pnc') { setPNDelivery(state.values?.['pn-dtype'] || 'cs'); pnUterusTouched = true; }
@@ -4817,6 +4846,243 @@ function copyForwardIM(pre) {
   showToast('Filled from saved notes');
 }
 
+// ── ODQ PACKS ──
+// Item: 'LABEL' (tap grey → + → − → grey) or 'LABEL|desc' (+ opens that descriptor),
+// or {t:'text'|'select', label, ph?, opts?} for a value that prints when filled.
+const ODQ_DESC = {
+  fever:  [{t:'text', ph:'duration e.g. 5/7', fmt:'X {}'}, {t:'one', o:['CONTINUOUS','INTERMITTENT']}, {t:'one', o:['WITH CHILLS','WITH RIGORS']}, {t:'one', o:['WORSE AT NIGHT']}],
+  cough:  [{t:'text', ph:'duration e.g. 2/52', fmt:'X {}'}, {t:'one', o:['DRY','PRODUCTIVE']}, {t:'one', o:['WHITISH SPUTUM','YELLOWISH SPUTUM','GREENISH SPUTUM','RUSTY SPUTUM','BLOOD-STAINED SPUTUM']}, {t:'text', ph:'sputum amount'}],
+  haemop: [{t:'one', o:['STREAKS OF BLOOD','FRANK BLOOD']}, {t:'text', ph:'how often / amount'}],
+  cp:     [{t:'text', ph:'site e.g. retrosternal'}, {t:'one', o:['SHARP','DULL','TIGHTNESS','BURNING','TEARING']}, {t:'text', ph:'radiation', fmt:'RADIATING TO {}'}, {t:'one', o:['SUDDEN ONSET','GRADUAL ONSET']}, {t:'text', ph:'duration'}, {t:'text', ph:'worse with', fmt:'WORSE WITH {}'}, {t:'text', ph:'relieved by', fmt:'RELIEVED BY {}'}],
+  dib:    [{t:'one', o:['AT REST','ON EXERTION']}, {t:'text', ph:'exercise tolerance e.g. 50m', fmt:'EXERCISE TOLERANCE {}'}, {t:'one', o:['SUDDEN ONSET','GRADUAL ONSET']}],
+  ortho:  [{t:'text', ph:'pillows e.g. 3', fmt:'{} PILLOWS'}],
+  palp:   [{t:'one', o:['REGULAR','IRREGULAR']}, {t:'one', o:['SUDDEN ONSET','GRADUAL ONSET']}, {t:'text', ph:'duration'}],
+  leg:    [{t:'one', o:['BILATERAL','RIGHT','LEFT']}, {t:'one', o:['PITTING','NON-PITTING']}, {t:'one', o:['UP TO ANKLES','UP TO KNEES','UP TO THIGHS']}],
+  calf:   [{t:'one', o:['RIGHT','LEFT']}, {t:'one', o:['PAINFUL']}],
+  abd:    [{t:'text', ph:'site e.g. epigastric'}, {t:'text', ph:'character'}, {t:'text', ph:'radiation', fmt:'RADIATING TO {}'}, {t:'one', o:['SUDDEN ONSET','GRADUAL ONSET']}, {t:'one', o:['WORSE WITH MEALS','RELIEVED BY MEALS']}],
+  vomit:  [{t:'text', ph:'frequency e.g. 5 episodes/day'}, {t:'one', o:['FOOD CONTENT','BILIOUS','BLOOD-STAINED','COFFEE GROUND']}, {t:'one', o:['PROJECTILE','NON-PROJECTILE']}, {t:'text', ph:'quantity'}],
+  diar:   [{t:'text', ph:'frequency e.g. 6 times/day'}, {t:'one', o:['WATERY','MUCOID','BLOODY']}, {t:'text', ph:'quantity'}],
+  bleed:  [{t:'text', ph:'episodes'}, {t:'text', ph:'amount'}, {t:'text', ph:'last episode', fmt:'LAST EPISODE {}'}],
+  jaun:   [{t:'text', ph:'duration', fmt:'X {}'}, {t:'one', o:['DARK URINE']}, {t:'one', o:['PALE STOOLS']}, {t:'one', o:['ITCHING']}],
+  wt:     [{t:'text', ph:'amount e.g. 5kg'}, {t:'text', ph:'over e.g. 2/12', fmt:'OVER {}'}],
+  head:   [{t:'text', ph:'site'}, {t:'one', o:['SUDDEN ONSET','GRADUAL ONSET']}, {t:'text', ph:'character'}, {t:'text', ph:'severity e.g. 8/10'}],
+  weak:   [{t:'one', o:['RIGHT SIDED','LEFT SIDED','BILATERAL']}, {t:'one', o:['UPPER LIMB','LOWER LIMB','UPPER AND LOWER LIMBS']}, {t:'text', ph:'onset'}],
+  seiz:   [{t:'one', o:['GENERALISED','FOCAL']}, {t:'text', ph:'duration e.g. 2 mins'}, {t:'text', ph:'number of episodes'}],
+  loc:    [{t:'text', ph:'duration'}, {t:'text', ph:'how it ended'}],
+  urine:  [{t:'text', ph:'duration / amount'}],
+  adh:    [{t:'text', ph:'which drug'}, {t:'text', ph:'when stopped', fmt:'STOPPED {}'}, {t:'text', ph:'reason'}],
+  known:  [{t:'text', ph:'duration e.g. 5 yrs', fmt:'X {}'}, {t:'text', ph:'on which drugs', fmt:'ON {}'}, {t:'one', o:['GOOD ADHERENCE','POOR ADHERENCE']}],
+  amt:    [{t:'text', ph:'amount'}, {t:'text', ph:'for how long', fmt:'X {}'}],
+};
+
+const ODQ_PACKS = [
+  {id:'hf', name:'Heart failure', groups:[
+    ['Confirm', ['DIB|dib','ORTHOPNOEA|ortho','PND','LEG SWELLING|leg','ABDOMINAL DISTENSION','EASY FATIGABILITY','COUGH WITH FROTHY SPUTUM']],
+    ['Precipitant', ['CHEST PAIN|cp','PALPITATIONS|palp','FEVER|fever','COUGH|cough','POOR DRUG ADHERENCE|adh','HIGH SALT OR FLUID INTAKE','NSAID USE','HERBAL USE','RECENT PREGNANCY','ALCOHOL|amt']],
+    ['Severity', ['SYNCOPE','REDUCED URINE OUTPUT|urine','CONFUSION',{t:'select', label:'NYHA CLASS', opts:['I','II','III','IV']}]],
+    ['Risk factors', ['KNOWN HPT|known','KNOWN DM|known','PREVIOUS MI','RHEUMATIC FEVER / VALVE DISEASE','KNOWN RVI|known','CHEMOTHERAPY','THYROID DISEASE']],
+    ['Rule out', ['HAEMOPTYSIS|haemop','WHEEZE','UNILATERAL CALF SWELLING|calf','FROTHY URINE','FACIAL PUFFINESS','JAUNDICE|jaun']]]},
+  {id:'hte', name:'Hypertensive emergency', groups:[
+    ['Confirm', ['KNOWN HPT|known','HEADACHE|head',{t:'text', label:'BP AT HOME / FACILITY', ph:'e.g. 210/130 at Ridge'}]],
+    ['Precipitant', ['POOR DRUG ADHERENCE|adh','HERBAL USE','HIGH SALT INTAKE','ALCOHOL|amt','STIMULANT USE','PAIN']],
+    ['End organ', ['BLURRED VISION','CHEST PAIN|cp','DIB|dib','ORTHOPNOEA|ortho','WEAKNESS|weak','SLURRED SPEECH','SEIZURES|seiz','CONFUSION','REDUCED URINE OUTPUT|urine','FROTHY URINE','HAEMATURIA']],
+    ['Risk factors', ['KNOWN DM|known','KNOWN CKD|known','PREVIOUS STROKE','FAMILY HISTORY OF HPT','SMOKING|amt']],
+    ['Rule out', ['FEVER|fever','NECK STIFFNESS','HEAD TRAUMA','EPISODIC PALPITATIONS, SWEATING AND HEADACHE','PREGNANCY']]]},
+  {id:'acs', name:'ACS / chest pain', groups:[
+    ['Confirm', ['CHEST PAIN|cp','SWEATING','NAUSEA','VOMITING|vomit','DIB|dib']],
+    ['Severity', ['SYNCOPE','PALPITATIONS|palp','ORTHOPNOEA|ortho','CONFUSION']],
+    ['Risk factors', ['KNOWN HPT|known','KNOWN DM|known','SMOKING|amt','DYSLIPIDAEMIA','PREVIOUS MI OR ANGINA','FAMILY HISTORY OF EARLY HEART DISEASE','COCAINE USE']],
+    ['Rule out', ['PLEURITIC PAIN','PAIN WORSE ON MOVEMENT OR PRESSING','COUGH|cough','FEVER|fever','UNILATERAL CALF SWELLING|calf','RECENT IMMOBILITY','TEARING PAIN TO THE BACK','EPIGASTRIC PAIN RELATED TO MEALS','TRAUMA']]]},
+  {id:'stroke', name:'Stroke', groups:[
+    ['Confirm', ['SUDDEN ONSET',{t:'text', label:'LAST SEEN WELL', ph:'e.g. 6am today'},'WEAKNESS|weak','FACIAL DEVIATION','SLURRED SPEECH','APHASIA','VISUAL LOSS','IMBALANCE']],
+    ['Severity', ['LOC|loc','VOMITING|vomit','HEADACHE|head','SEIZURES|seiz','DYSPHAGIA / CHOKING','URINARY INCONTINENCE','URINARY RETENTION']],
+    ['Risk factors', ['KNOWN HPT|known','KNOWN DM|known','PREVIOUS STROKE OR TIA','PALPITATIONS|palp','SMOKING|amt','ALCOHOL|amt','KNOWN SCD','KNOWN RVI|known','ORAL CONTRACEPTIVES','KNOWN HEART DISEASE']],
+    ['Rule out mimics', ['SUDDEN WORST HEADACHE','FEVER|fever','NECK STIFFNESS','MISSED MEALS ON INSULIN OR ORAL HYPOGLYCAEMICS','HEAD TRAUMA','PREVIOUS SEIZURES','DRUG OR ALCOHOL USE']]]},
+  {id:'seiz', name:'Seizures', groups:[
+    ['Confirm', ['SEIZURES|seiz','TONGUE BITING','INCONTINENCE','POST-ICTAL CONFUSION','AURA']],
+    ['Cause', ['FEVER|fever','HEADACHE|head','NECK STIFFNESS','HEAD TRAUMA','ALCOHOL USE OR WITHDRAWAL','MISSED ANTIEPILEPTICS|adh','MISSED MEALS OR INSULIN USE','VOMITING|vomit','DIARRHOEA|diar','KNOWN RVI|known','KNOWN DM|known','KNOWN CKD|known','PREGNANCY']],
+    ['Severity', ['REPEATED SEIZURES WITHOUT REGAINING CONSCIOUSNESS','INJURY','COUGH AFTER THE EVENT']],
+    ['Risk factors', ['KNOWN EPILEPSY|known','PREVIOUS STROKE','FAMILY HISTORY OF EPILEPSY']],
+    ['Rule out mimics', ['PALPITATIONS OR CHEST PAIN BEFORE THE EVENT','STANDING OR EMOTION BEFORE THE EVENT']]]},
+  {id:'cns', name:'CNS infection', groups:[
+    ['Confirm', ['HEADACHE|head','FEVER|fever','NECK STIFFNESS','PHOTOPHOBIA','VOMITING|vomit','CONFUSION','CHANGE IN BEHAVIOUR']],
+    ['Severity', ['SEIZURES|seiz','LOC|loc','WEAKNESS|weak','VISUAL CHANGES','DOUBLE VISION','RASH']],
+    ['Risk factors', ['KNOWN RVI|known',{t:'text', label:'LAST CD4', ph:'e.g. 80 (2025)'},'RECENT EAR OR SINUS INFECTION','HEAD TRAUMA','CONTACT WITH MENINGITIS','TB CONTACT']],
+    ['Rule out', ['SUDDEN ONSET HEADACHE','KNOWN HPT|known','MISSED MEALS ON INSULIN','DRUG OR ALCOHOL USE']]]},
+  {id:'pneu', name:'Pneumonia', groups:[
+    ['Confirm', ['COUGH|cough','FEVER|fever','DIB|dib','PLEURITIC CHEST PAIN|cp']],
+    ['Severity', ['CONFUSION','DIB AT REST','REDUCED URINE OUTPUT|urine','UNABLE TO EAT OR DRINK']],
+    ['Risk factors', ['KNOWN RVI|known','KNOWN DM|known','KNOWN SCD','KNOWN CKD|known','SMOKING|amt','ALCOHOL|amt','RECENT ADMISSION','RECENT ANTIBIOTICS','ASPIRATION RISK']],
+    ['Rule out', ['NIGHT SWEATS','WEIGHT LOSS|wt','TB CONTACT','ORTHOPNOEA|ortho','PND','LEG SWELLING|leg','UNILATERAL CALF SWELLING|calf','HAEMOPTYSIS|haemop']]]},
+  {id:'tb', name:'TB', groups:[
+    ['Confirm', ['COUGH|cough','HAEMOPTYSIS|haemop','FEVER|fever','NIGHT SWEATS','WEIGHT LOSS|wt','ANOREXIA','CHEST PAIN|cp']],
+    ['Extrapulmonary', ['NECK SWELLINGS','ABDOMINAL DISTENSION','BACK PAIN','HEADACHE|head','NECK STIFFNESS']],
+    ['Severity', ['DIB|dib','UNABLE TO WALK','CONFUSION']],
+    ['Risk factors', ['TB CONTACT','PREVIOUS TB TREATMENT','DEFAULTED ANTI-KOCHS|adh','KNOWN RVI|known','KNOWN DM|known','ALCOHOL|amt','SMOKING|amt','CROWDED LIVING / PRISON']],
+    ['Rule out', ['SUDDEN ONSET WITH HIGH FEVER','WHEEZE SINCE CHILDHOOD','ORTHOPNOEA|ortho','LEG SWELLING|leg']]]},
+  {id:'asth', name:'Asthma / COPD', groups:[
+    ['Confirm', ['DIB|dib','WHEEZE','COUGH|cough','CHEST TIGHTNESS','CHANGE IN SPUTUM']],
+    ['Precipitant', ['FEVER|fever','COLD SYMPTOMS','MISSED INHALERS|adh','DUST OR SMOKE EXPOSURE','COLD WEATHER','NSAID USE']],
+    ['Severity', ['UNABLE TO COMPLETE SENTENCES','DIB AT REST','CONFUSION','PREVIOUS ICU ADMISSION OR INTUBATION',{t:'text', label:'EXACERBATIONS IN PAST YEAR', ph:'number'}]],
+    ['Risk factors', ['KNOWN ASTHMA|known','KNOWN COPD|known','SMOKING|amt','BIOMASS OR OCCUPATIONAL EXPOSURE','ATOPY']],
+    ['Rule out', ['ORTHOPNOEA|ortho','PND','LEG SWELLING|leg','UNILATERAL CALF SWELLING|calf','CHEST PAIN|cp']]]},
+  {id:'vte', name:'DVT / PE', groups:[
+    ['Confirm', ['UNILATERAL CALF SWELLING|calf','CALF PAIN','SUDDEN DIB|dib','PLEURITIC CHEST PAIN|cp','HAEMOPTYSIS|haemop']],
+    ['Severity', ['SYNCOPE','PALPITATIONS|palp','CONFUSION']],
+    ['Risk factors', ['RECENT IMMOBILITY','RECENT SURGERY','LONG TRAVEL','KNOWN CANCER','PREVIOUS DVT OR PE','ORAL CONTRACEPTIVES / HORMONES','PREGNANCY OR RECENT DELIVERY','KNOWN SCD','KNOWN RVI|known']],
+    ['Rule out', ['FEVER|fever','PRODUCTIVE COUGH','ORTHOPNOEA|ortho','BILATERAL LEG SWELLING','LEG TRAUMA']]]},
+  {id:'sepsis', name:'Sepsis / fever', groups:[
+    ['Confirm', ['FEVER|fever','CHILLS','RIGORS']],
+    ['Source', ['COUGH|cough','DIB|dib','DYSURIA','FREQUENCY','FLANK PAIN','ABDOMINAL PAIN|abd','DIARRHOEA|diar','VOMITING|vomit','HEADACHE|head','NECK STIFFNESS','SKIN WOUND OR RASH','JOINT SWELLING','RECENT PROCEDURE','CANNULA OR CATHETER IN PLACE']],
+    ['Severity', ['CONFUSION','REDUCED URINE OUTPUT|urine','DIZZINESS ON STANDING']],
+    ['Risk factors', ['KNOWN RVI|known','KNOWN DM|known','KNOWN SCD','KNOWN CKD|known','CANCER / CHEMOTHERAPY','STEROID USE','RECENT TRAVEL']],
+    ['Malaria', ['NO BED NET USE','PREVIOUS SIMILAR EPISODES','ANTIMALARIALS ALREADY TAKEN','MALARIA TEST DONE ELSEWHERE']]]},
+  {id:'aki', name:'AKI / CKD', groups:[
+    ['Confirm', ['REDUCED URINE OUTPUT|urine','FROTHY URINE','FACIAL PUFFINESS','LEG SWELLING|leg','HAEMATURIA']],
+    ['Cause', ['VOMITING|vomit','DIARRHOEA|diar','POOR ORAL INTAKE','BLEEDING','FEVER|fever','NSAID USE','HERBAL USE','RECENT CONTRAST OR NEW DRUGS','FLANK PAIN','DIFFICULTY PASSING URINE','RECENT SORE THROAT OR SKIN INFECTION']],
+    ['Uraemia / severity', ['NAUSEA','ANOREXIA','HICCUPS','ITCHING','CONFUSION','SEIZURES|seiz','DIB|dib','ORTHOPNOEA|ortho','CHEST PAIN WORSE LYING DOWN']],
+    ['Risk factors', ['KNOWN HPT|known','KNOWN DM|known','KNOWN RVI|known','KNOWN SCD','PREVIOUS KIDNEY DISEASE','FAMILY HISTORY OF KIDNEY DISEASE','KNOWN PROSTATE PROBLEMS']],
+    ['Rule out', ['JAUNDICE|jaun','HEADACHE WITH VERY HIGH BP']]]},
+  {id:'cld', name:'Chronic liver disease', groups:[
+    ['Confirm', ['ABDOMINAL DISTENSION','JAUNDICE|jaun','LEG SWELLING|leg']],
+    ['Precipitant', ['FEVER|fever','ABDOMINAL PAIN|abd','HAEMATEMESIS|bleed','MELAENA|bleed','CONSTIPATION','ALCOHOL BINGE','NEW DRUGS OR HERBAL USE','DIARRHOEA|diar']],
+    ['Severity', ['CONFUSION','SLEEP REVERSAL','DROWSINESS','BLEEDING GUMS','EASY BRUISING','REDUCED URINE OUTPUT|urine']],
+    ['Risk factors', ['ALCOHOL|amt','KNOWN HEPATITIS B|known','KNOWN HEPATITIS C|known','PREVIOUS BLOOD TRANSFUSION','TRADITIONAL SCARIFICATION','UNPROTECTED SEX','FAMILY HISTORY OF LIVER DISEASE']],
+    ['Rule out', ['WEIGHT LOSS|wt','RIGHT UPPER ABDOMINAL MASS','ORTHOPNOEA|ortho','PND','FROTHY URINE','FACIAL PUFFINESS']]]},
+  {id:'ugib', name:'Upper GI bleed', groups:[
+    ['Confirm', ['HAEMATEMESIS|bleed','MELAENA|bleed','COFFEE GROUND VOMITUS|bleed']],
+    ['Severity', ['DIZZINESS','SYNCOPE','PALPITATIONS|palp','DIB|dib','EASY FATIGABILITY','REDUCED URINE OUTPUT|urine']],
+    ['Cause', ['EPIGASTRIC PAIN|abd','NSAID USE','HERBAL USE','ALCOHOL|amt','KNOWN LIVER DISEASE','JAUNDICE|jaun','ABDOMINAL DISTENSION','RETCHING BEFORE THE BLOOD','WEIGHT LOSS|wt','DIFFICULTY SWALLOWING','KNOWN PUD|known']],
+    ['Risk factors', ['ANTICOAGULANT OR ANTIPLATELET USE','STEROID USE','PREVIOUS GI BLEED','PREVIOUS H. PYLORI TREATMENT']],
+    ['Rule out', ['EPISTAXIS','BLEEDING GUMS','RECENT IRON OR BISMUTH INTAKE','FRESH BLOOD PER RECTUM']]]},
+  {id:'anaemia', name:'Anaemia', groups:[
+    ['Confirm', ['EASY FATIGABILITY','DIZZINESS','PALPITATIONS|palp','DIB|dib','HEADACHE|head']],
+    ['Cause', ['MELAENA|bleed','HAEMATEMESIS|bleed','BLOOD PER RECTUM','HEAVY MENSES','HAEMATURIA','POOR DIET','WORM INFESTATION','JAUNDICE|jaun','DARK URINE','BONE PAIN','FEVER|fever','NIGHT SWEATS','WEIGHT LOSS|wt','BLEEDING GUMS','EASY BRUISING']],
+    ['Severity', ['CHEST PAIN|cp','SYNCOPE','ORTHOPNOEA|ortho','LEG SWELLING|leg']],
+    ['Risk factors', ['KNOWN SCD','KNOWN G6PD DEFICIENCY','KNOWN CKD|known','KNOWN RVI|known','PREVIOUS TRANSFUSIONS','NSAID, SEPTRIN OR AZT USE','FAMILY HISTORY OF ANAEMIA']]]},
+  {id:'dka', name:'DKA / HHS / hypo', groups:[
+    ['Confirm', ['POLYURIA','POLYDIPSIA','WEIGHT LOSS|wt','VOMITING|vomit','ABDOMINAL PAIN|abd','FAST BREATHING']],
+    ['Precipitant', ['MISSED INSULIN OR ORAL DRUGS|adh','FEVER|fever','COUGH|cough','DYSURIA','FOOT ULCER','DIARRHOEA|diar','CHEST PAIN|cp','NEW DRUGS (E.G. STEROIDS)','ALCOHOL|amt']],
+    ['Severity', ['CONFUSION','DROWSINESS','REDUCED URINE OUTPUT|urine','SEIZURES|seiz']],
+    ['Risk factors', ['KNOWN DM|known','PREVIOUS DKA OR HYPOGLYCAEMIA ADMISSIONS','GLUCOMETER AT HOME']],
+    ['Hypoglycaemia', ['SWEATING','TREMORS','MISSED MEALS AFTER INSULIN OR SULPHONYLUREA','KNOWN CKD|known']]]},
+];
+
+function packState() {
+  try { return JSON.parse(v('cc-packs') || '{}'); } catch { return {}; }
+}
+function savePackState(st) { document.getElementById('cc-packs').value = JSON.stringify(st); }
+function splitItem(it) {
+  if (typeof it === 'object') return { label: it.label, desc: null, special: it };
+  const [label, desc] = it.split('|');
+  return { label, desc: desc || null, special: null };
+}
+function togglePack(id) {
+  const st = packState(); st.open = st.open || [];
+  st.open = st.open.includes(id) ? st.open.filter(x => x !== id) : [...st.open, id];
+  savePackState(st); renderPacks();
+}
+function cycleItem(label) {
+  const st = packState(); st.items = st.items || {};
+  const cur = st.items[label]?.s || '';
+  const next = cur === '' ? '+' : cur === '+' ? '-' : '';
+  st.items[label] = { ...(st.items[label] || {}), s: next };
+  savePackState(st); renderPacks();
+}
+function setItemDesc(label, i, val) {
+  const st = packState(); st.items = st.items || {};
+  const it = st.items[label] || { s: '+' };
+  it.d = it.d || {}; it.d[i] = val;
+  st.items[label] = it; savePackState(st);
+}
+function pickItemDesc(label, i, val) {
+  const st = packState(); const it = st.items?.[label] || { s: '+', d: {} };
+  it.d = it.d || {}; it.d[i] = it.d[i] === val ? '' : val;
+  st.items[label] = it; savePackState(st); renderPacks();
+}
+function setSpecial(label, val) {
+  const st = packState(); st.items = st.items || {};
+  st.items[label] = { s: val ? 'v' : '', val };
+  savePackState(st);
+}
+function restNegative(id) {
+  const st = packState(); st.items = st.items || {};
+  // only the questions shown in this pack's card (shared ones live in the pack opened first)
+  const shownBefore = new Set();
+  for (const pid of (st.open || [])) {
+    if (pid === id) break;
+    ODQ_PACKS.find(p => p.id === pid)?.groups.forEach(([, items]) => items.forEach(it => shownBefore.add(splitItem(it).label)));
+  }
+  const pack = ODQ_PACKS.find(p => p.id === id);
+  pack.groups.forEach(([, items]) => items.forEach(it => {
+    const { label, special } = splitItem(it);
+    if (!special && !shownBefore.has(label) && !(st.items[label]?.s)) st.items[label] = { s: '-' };
+  }));
+  savePackState(st); renderPacks();
+}
+function escA(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function renderPacks() {
+  const st = packState(); const open = st.open || []; const items = st.items || {};
+  const pick = document.getElementById('cc-pack-pick');
+  if (!pick) return;
+  pick.innerHTML = ODQ_PACKS.map(p => `<button type="button" class="pack-pick${open.includes(p.id) ? ' on' : ''}" onclick="togglePack('${p.id}')">${p.name}</button>`).join('');
+  const seen = new Set();
+  document.getElementById('cc-pack-body').innerHTML = open.map(id => {
+    const p = ODQ_PACKS.find(x => x.id === id);
+    if (!p) return '';
+    const groups = p.groups.map(([gname, list]) => {
+      const rows = list.map(it => {
+        const { label, desc, special } = splitItem(it);
+        if (seen.has(label)) return '';
+        seen.add(label);
+        const L = escA(label), Lq = label.replace(/'/g, "\\'");
+        if (special) {
+          const val = items[label]?.val || '';
+          const input = special.t === 'select'
+            ? `<select onchange="setSpecial('${Lq}', this.value)"><option value="">Not asked</option>${special.opts.map(o => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('')}</select>`
+            : `<input type="text" value="${escA(val)}" placeholder="${escA(special.ph || '')}" oninput="setSpecial('${Lq}', this.value)">`;
+          return `<div class="pk-item pk-special"><span>${L}</span>${input}</div>`;
+        }
+        const s = items[label]?.s || '';
+        let d = '';
+        if (s === '+' && desc && ODQ_DESC[desc]) {
+          const dv = items[label]?.d || {};
+          d = `<div class="pk-desc">${ODQ_DESC[desc].map((f, i) => f.t === 'one'
+            ? f.o.map(o => `<button type="button" class="pk-chip${dv[i] === o ? ' on' : ''}" onclick="pickItemDesc('${Lq}', ${i}, '${o.replace(/'/g, "\\'")}')">${o}</button>`).join('')
+            : `<input type="text" value="${escA(dv[i] || '')}" placeholder="${escA(f.ph)}" oninput="setItemDesc('${Lq}', ${i}, this.value)">`).join('')}</div>`;
+        }
+        return `<div class="pk-item state-${s === '+' ? 'pos' : s === '-' ? 'neg' : 'grey'}"><button type="button" class="pk-tap" onclick="cycleItem('${Lq}')"><span class="pk-sign">${s === '+' ? '+' : s === '-' ? '−' : '·'}</span>${L}</button>${d}</div>`;
+      }).join('');
+      return rows ? `<div class="pk-group"><div class="pk-gname">${gname}</div>${rows}</div>` : '';
+    }).join('');
+    return `<div class="pk-pack"><div class="pk-head"><span>${p.name}</span><button type="button" class="btn-add-loss" onclick="restNegative('${p.id}')">Rest negative</button></div>${groups}</div>`;
+  }).join('');
+}
+// Builds the printed ODQ text from a saved pack state: positives first, then negatives; grey never prints
+function packsLine(st) {
+  st = st || {}; const open = st.open || []; const items = st.items || {};
+  const pos = [], neg = [], seen = new Set();
+  open.forEach(id => {
+    const p = ODQ_PACKS.find(x => x.id === id); if (!p) return;
+    p.groups.forEach(([, list]) => list.forEach(it => {
+      const { label, desc, special } = splitItem(it);
+      if (seen.has(label)) return; seen.add(label);
+      const rec = items[label]; if (!rec) return;
+      if (special) { if (rec.val) pos.push(`${label}: ${rec.val}`); return; }
+      if (rec.s === '-') neg.push(label + '-');
+      if (rec.s === '+') {
+        let det = [];
+        if (desc && ODQ_DESC[desc] && rec.d) ODQ_DESC[desc].forEach((f, i) => {
+          const val = (rec.d[i] || '').trim();
+          if (val) det.push(f.fmt ? f.fmt.replace('{}', val) : val);
+        });
+        pos.push(label + '+' + (det.length ? ` (${det.join(', ')})` : ''));
+      }
+    }));
+  });
+  return [...pos, ...neg].join(', ').toUpperCase();
+}
+
 // ── CASE SUMMARY ──
 function setSMMode(mode) {
   document.getElementById('sm-mode').value = mode;
@@ -4874,7 +5140,8 @@ function pullCaseSummary() {
   if (ck) {
     setVal('sm-pc', c['cc-co']);
     setVal('sm-hpc', c['cc-hpc']);
-    setVal('sm-odq', [clerkPositives(ck).join(', '), c['cc-odq-extra']].filter(Boolean).join('\n'));
+    let pk = {}; try { pk = JSON.parse(c['cc-packs'] || '{}'); } catch {}
+    setVal('sm-odq', [packsLine(pk), c['cc-odq-extra'], clerkPositives(ck).join(', ')].filter(Boolean).join('\n'));
     const pos = [...clerkPMHPositives(ck)];
     if (c['cc-pmh']) pos.push(c['cc-pmh']);
     if (c['cc-drug']) pos.push('DH: ' + c['cc-drug']);
@@ -4976,7 +5243,7 @@ ${numbered(v('cc-co')) || '?'}
 ${v('cc-bg') ? '\nBACKGROUND:\n' + v('cc-bg') + '\n' : ''}
 HPC:
 ${v('cc-hpc') || '?'}
-${v('cc-odq-extra') ? '\nODQ: ' + v('cc-odq-extra') + '\n' : ''}
+${(() => { const o = [packsLine(packState()), v('cc-odq-extra')].filter(Boolean).join(', '); return o ? '\nODQ: ' + o + '\n' : ''; })()}
 SYSTEMIC ENQUIRY
 ${CC_GRIDS.map(([cid, items, label]) => `${label}: ${getODQString(cid, items)}`).join('\n')}
 ${tb.length ? '\nTB / RVI HISTORY\n' + tb.join('\n') + '\n' : ''}
@@ -5172,6 +5439,7 @@ function initIM() {
   buildODQ('odq-cc-pmh', PMH_LIST);
   document.querySelectorAll('.sys-toggle button').forEach(b => b.onclick = () => setSys(b.dataset.sys, b.dataset.val));
   buildChips();
+  renderPacks();
   ['cc-date', 'cr-date', 'cd-dod', 'ad-date', 'sm-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = isoToday(); });
   refreshIMPatients();
 }
