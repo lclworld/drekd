@@ -526,6 +526,7 @@
   .app-mode button { background: transparent; border: 0; color: #8BA3CC; font: 600 11.5px 'Poppins', sans-serif; padding: 5px 14px; border-radius: 999px; cursor: pointer; }
   .app-mode button.active { background: #fff; color: var(--navy); }
   .sel-btn.hidden { display: none; }
+  .chip-row:empty { display: none; }
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
   .im-chip { background: var(--accent-light); color: var(--navy-light); border: 1.5px solid var(--accent); border-radius: 999px; padding: 5px 10px; font: 600 10.5px 'Poppins', sans-serif; cursor: pointer; }
   .sys-block { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
@@ -3094,7 +3095,7 @@ VITAMIN C</textarea></div>
         <div class="field"><label>Review In (weeks)</label><input type="number" id="cd-rev-wks" oninput="cdReviewDate()"></div>
         <div class="field"><label>Review Date</label><input type="text" id="cd-rev-date" placeholder="DD/MM/26"></div>
       </div>
-      <div class="field"><label>Review At</label><input type="text" id="cd-rev-where" value="MEDICAL OPD" placeholder="e.g. Medical OPD, Cardio clinic"></div>
+      <div class="field"><label>Review At</label><input type="text" id="cd-rev-where" placeholder="e.g. Medical OPD, Cardio clinic"></div>
       <div class="field"><label>Other Follow-up (one per line)</label><textarea id="cd-instr" rows="4" placeholder="e.g. To do BUE/Cr on OPD basis"></textarea></div>
       <div class="chip-row" data-target="cd-instr" data-set="dc"></div>
       <div class="sub-toggle-row">
@@ -4647,10 +4648,8 @@ const IM_CHIPS = {
          'TO DO FBC, BUE/CR, LFT', 'TO DO URINE R/E', 'TO DO CXR', 'CONTINUE MEDICATIONS', 'ENCOURAGE AMBULATION',
          'ENCOURAGE LIBERAL ORAL FLUIDS', 'FOR DIETICIAN REVIEW', '2 HOURLY TURNING IN BED', 'COUNSEL RELATIVES',
          'TO INVOLVE SOCIAL WELFARE'],
-  meds: ['IV CEFTRIAXONE 2G DLY', 'IV PARACETAMOL 1G TDS', 'SC CLEXANE 40MG DLY', 'TAB OMEPRAZOLE 20MG DLY',
-         'TAB HRZE ? TABS DAILY (WT ? KG)', 'TAB VITAMIN B6 50MG DAILY', 'TAB SEPTRIN 960MG DAILY'],
-  dc:   ['TO ADHERE TO MEDICATIONS', 'TO REVIEW WITH FBC, BUE/CR', 'EAT A BALANCED DIET', 'ENCOURAGE LIBERAL ORAL INTAKE',
-         'ENCOURAGE AMBULATION', 'TO COMPLETE ANTI-KOCHS'],
+  meds: [],
+  dc:   [],
 };
 
 function isoToday() {
@@ -5162,6 +5161,13 @@ function showIMOutput(tpl, out) {
 }
 
 function initIM() {
+  // One-time fresh start for IM: clears saved senior doctors' names
+  try {
+    if (!localStorage.getItem('drekd_fresh_v1')) {
+      localStorage.removeItem('mat4_doctors');
+      localStorage.setItem('drekd_fresh_v1', '1');
+    }
+  } catch {}
   CC_GRIDS.forEach(([cid, items]) => buildODQ(cid, items));
   buildODQ('odq-cc-pmh', PMH_LIST);
   document.querySelectorAll('.sys-toggle button').forEach(b => b.onclick = () => setSys(b.dataset.sys, b.dataset.val));
