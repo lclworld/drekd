@@ -205,7 +205,7 @@
   </div>
   <div class="hero-meta" style="margin-top:14px;">
     <span class="hero-badge" id="badge-1">PS4</span>
-    <span class="hero-badge" id="badge-2">Chest · TB</span>
+    <span class="hero-badge" id="badge-2">General IM</span>
   </div>
   <div class="mode-pill">
     <button type="button" id="dm-im" onclick="setDashMode('im')">Internal Medicine</button>
@@ -216,13 +216,13 @@
 <div class="main">
 
   <div id="im-section">
-  <div class="section-label" style="margin-top:4px;">Chest · TB</div>
+  <div class="section-label" style="margin-top:4px;">Internal Medicine · PS4</div>
 
   <a class="tpl-item" href="https://lclworld.github.io/drekd/templates?tpl=chestclerk">
-    <div class="tpl-icon icon-clinic">🫁</div>
+    <div class="tpl-icon icon-clinic">🩺</div>
     <div class="tpl-text">
-      <div class="tpl-name">Chest Clerking</div>
-      <div class="tpl-desc">New admission or transfer in: history, TB and RVI, exam, GeneXpert</div>
+      <div class="tpl-name">Medical Clerking</div>
+      <div class="tpl-desc">Full history, systemic enquiry, exam with Normal shortcuts and GCS</div>
     </div>
     <div class="tpl-arrow">›</div>
   </a>
@@ -230,8 +230,17 @@
   <a class="tpl-item" href="https://lclworld.github.io/drekd/templates?tpl=chestreview">
     <div class="tpl-icon icon-daily">📋</div>
     <div class="tpl-text">
-      <div class="tpl-name">Chest Review</div>
+      <div class="tpl-name">Ward Review</div>
       <div class="tpl-desc">Daily review with DOA counted for you</div>
+    </div>
+    <div class="tpl-arrow">›</div>
+  </a>
+
+  <a class="tpl-item" href="https://lclworld.github.io/drekd/templates?tpl=casesum">
+    <div class="tpl-icon icon-daily">🗂️</div>
+    <div class="tpl-text">
+      <div class="tpl-name">Case Summary</div>
+      <div class="tpl-desc">New or old patient summary for rounds, with drug day counts</div>
     </div>
     <div class="tpl-arrow">›</div>
   </a>
@@ -240,7 +249,7 @@
     <div class="tpl-icon icon-clinic">🏠</div>
     <div class="tpl-text">
       <div class="tpl-name">IM Discharge Summary</div>
-      <div class="tpl-desc">Diagnosis, medications, instructions, counselling</div>
+      <div class="tpl-desc">Initial and discharge diagnosis, course, follow-up, DAMA</div>
     </div>
     <div class="tpl-arrow">›</div>
   </a>
@@ -248,8 +257,8 @@
   <a class="tpl-item" href="https://lclworld.github.io/drekd/templates?tpl=addendum">
     <div class="tpl-icon icon-ops">📝</div>
     <div class="tpl-text">
-      <div class="tpl-name">Addendum</div>
-      <div class="tpl-desc">Short timestamped note or update</div>
+      <div class="tpl-name">Ward Notes</div>
+      <div class="tpl-desc">Death certification, transfusion reaction, referral, addendum</div>
     </div>
     <div class="tpl-arrow">›</div>
   </a>
@@ -476,7 +485,7 @@ function setDashMode(mode) {
   document.getElementById('dm-og').classList.toggle('active', !im);
   document.getElementById('hero-eyebrow').textContent = im ? 'KBTH · INTERNAL MEDICINE' : 'KBTH · OBS & GYN';
   document.getElementById('badge-1').textContent = im ? 'PS4' : 'Team A';
-  document.getElementById('badge-2').textContent = im ? 'Chest · TB' : 'Maternity 4';
+  document.getElementById('badge-2').textContent = im ? 'General IM' : 'Maternity 4';
 }
 (function () { let m = 'im'; try { m = localStorage.getItem('drekd_mode') || 'im'; } catch (e) {} setDashMode(m); })();
 </script>

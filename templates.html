@@ -528,6 +528,11 @@
   .sel-btn.hidden { display: none; }
   .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
   .im-chip { background: var(--accent-light); color: var(--navy-light); border: 1.5px solid var(--accent); border-radius: 999px; padding: 5px 10px; font: 600 10.5px 'Poppins', sans-serif; cursor: pointer; }
+  .sys-block { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .sys-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; color: var(--navy); font-size: 13px; }
+  .sys-head .mode-toggle { margin: 0; }
+  .sys-block > div[id$="-wrap"] { margin-top: 10px; }
+  .sm-med { border-bottom: 1px dashed var(--border); margin-bottom: 8px; }
   .toast.show { transform: translateX(-50%) translateY(0); }
 </style>
 </head>
@@ -548,10 +553,11 @@
 </div>
 
 <div class="selector-bar" id="selectorBar">
-  <button class="sel-btn" data-tpl="chestclerk" onclick="showTemplate('chestclerk')">Chest Clerking</button>
-  <button class="sel-btn" data-tpl="chestreview" onclick="showTemplate('chestreview')">Chest Review</button>
+  <button class="sel-btn" data-tpl="chestclerk" onclick="showTemplate('chestclerk')">Medical Clerking</button>
+  <button class="sel-btn" data-tpl="chestreview" onclick="showTemplate('chestreview')">Ward Review</button>
+  <button class="sel-btn" data-tpl="casesum" onclick="showTemplate('casesum')">Case Summary</button>
   <button class="sel-btn" data-tpl="chestdc" onclick="showTemplate('chestdc')">IM Discharge</button>
-  <button class="sel-btn" data-tpl="addendum" onclick="showTemplate('addendum')">Addendum</button>
+  <button class="sel-btn" data-tpl="addendum" onclick="showTemplate('addendum')">Ward Notes</button>
   <button class="sel-btn" data-tpl="labs" onclick="showTemplate('labs')">Labs</button>
   <button class="sel-btn" data-tpl="transfusion" onclick="showTemplate('transfusion')">Transfusion</button>
   <button class="sel-btn" data-tpl="ppsvd" onclick="showTemplate('ppsvd')">PP SVD Review</button>
@@ -763,6 +769,10 @@
         <div class="field"><label>Start Time</label><input type="time" id="tf-starttime"></div>
         <div class="field"><label>Run For (hrs)</label><input type="number" step="0.5" id="tf-duration" placeholder="2"></div>
       </div>
+      <div class="field"><label>Rate (drops/min, optional)</label><input type="text" id="tf-rate" placeholder="e.g. 40 to 60"></div>
+      <div class="reminder-note" style="margin:6px 0 10px">More than one unit? Add each extra unit with its own donation number and expiry.</div>
+      <div id="tf-unit-entries"></div>
+      <button type="button" class="btn-add-loss" onclick="addTFUnit()">+ Add Another Unit</button>
     </div>
 
     <button class="btn-generate" onclick="generateTransfusion()">Generate Transfusion Note</button>
@@ -2666,7 +2676,7 @@ VITAMIN C</textarea></div>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════════ CHEST CLERKING ═══ -->
+  <!-- ═══════════════════════════════════════════ MEDICAL CLERKING ═══ -->
   <div id="tpl-chestclerk" class="hidden">
     <div class="card">
       <div class="card-title">Patient Info</div>
@@ -2680,39 +2690,76 @@ VITAMIN C</textarea></div>
       </div>
       <div class="field-row col2">
         <div class="field"><label>Admitted From</label>
-          <select id="cc-from"><option value="ADMITTED FROM OPD">OPD</option><option value="ADMITTED FROM ER">ER</option><option value="TRANSFERRED IN">Transfer in</option></select>
+          <select id="cc-from"><option value="ADMITTED FROM ER">ER</option><option value="ADMITTED FROM OPD">OPD</option><option value="TRANSFERRED IN">Transfer in</option></select>
         </div>
-        <div class="field"><label>Transferred From (ward)</label><input type="text" id="cc-fromward" placeholder="e.g. SW2"></div>
+        <div class="field"><label>Transferred From</label><input type="text" id="cc-fromward" placeholder="e.g. CDTU, SW2"></div>
       </div>
+      <div class="field"><label>Address / Lives At</label><input type="text" id="cc-lives"></div>
     </div>
 
     <div class="card">
-      <div class="card-title">Complaints &amp; Background</div>
-      <div class="field"><label>Complaints (one per line, with duration)</label><textarea id="cc-co" rows="3" placeholder="Cough x 2/52&#10;Difficulty in breathing x 3/7"></textarea></div>
-      <div class="field"><label>Background</label><textarea id="cc-bg" rows="3" placeholder="e.g. Known RVI (2 yrs) and PUD, currently POD 8 following exploratory laparotomy"></textarea></div>
+      <div class="card-title">Complaints &amp; HPC</div>
+      <div class="field"><label>Presenting Complaints (one per line, with duration)</label><textarea id="cc-co" rows="3" placeholder="Easy fatigability, palpitations x 2/52&#10;Headache, cough x 5/7"></textarea></div>
+      <div class="field"><label>Background (optional)</label><textarea id="cc-bg" rows="2" placeholder="e.g. Known hypertensive on amlodipine, known RVI on HAART"></textarea></div>
       <div class="field"><label>HPC</label><textarea id="cc-hpc" rows="6"></textarea></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">ODQ</div>
-      <div class="odq-grid" id="odq-cc"></div>
-      <div class="field" style="margin-top:10px"><label>ODQ Details (optional)</label><input type="text" id="cc-odq-extra" placeholder="e.g. Sputum yellowish with occasional streaks of blood, chest pain pleuritic"></div>
+      <div class="field"><label>ODQ (relevant positives and negatives)</label><textarea id="cc-odq-extra" rows="3" placeholder="e.g. Fever+, chills+, neck stiffness-, photophobia-, bleeding gums+"></textarea></div>
     </div>
 
     <div class="card">
       <div class="card-title">Systemic Enquiry</div>
-      <div class="reminder-note" style="margin-bottom:8px">CVS</div><div class="odq-grid" id="odq-cc-cvs"></div>
+      <div class="reminder-note" style="margin-bottom:8px">All negative until you tap +</div>
+      <div class="reminder-note" style="margin-bottom:8px">GENERAL</div><div class="odq-grid" id="odq-cc-gen"></div>
+      <div class="reminder-note" style="margin:10px 0 8px">RESP</div><div class="odq-grid" id="odq-cc"></div>
+      <div class="reminder-note" style="margin:10px 0 8px">CVS</div><div class="odq-grid" id="odq-cc-cvs"></div>
       <div class="reminder-note" style="margin:10px 0 8px">GIT</div><div class="odq-grid" id="odq-cc-git"></div>
       <div class="reminder-note" style="margin:10px 0 8px">GUS</div><div class="odq-grid" id="odq-cc-gus"></div>
       <div class="reminder-note" style="margin:10px 0 8px">CNS</div><div class="odq-grid" id="odq-cc-cns"></div>
     </div>
 
     <div class="card">
-      <div class="card-title">TB History</div>
-      <div class="field"><label>Category</label>
-        <select id="cc-tbcat"><option value="">Not stated</option><option value="NEW PATIENT">New</option><option value="RELAPSE">Relapse</option><option value="TREATMENT AFTER LOSS TO FOLLOW UP (DEFAULTER)">Defaulter / after LTFU</option><option value="TREATMENT AFTER FAILURE">After failure</option></select>
+      <div class="card-title">Past History</div>
+      <div class="odq-grid" id="odq-cc-pmh"></div>
+      <div class="field" style="margin-top:10px"><label>PMH Details / Surgeries / Admissions / Transfusions</label><textarea id="cc-pmh" rows="2" placeholder="e.g. Hypertensive x 5 yrs on Tab Amlodipine 10mg, poorly compliant"></textarea></div>
+      <div class="field"><label>Drug History</label><input type="text" id="cc-drug"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Herbal Medication</label><select id="cc-herbal"><option value="HERBAL MEDICATION USE-">No</option><option value="HERBAL MEDICATION USE+">Yes</option></select></div>
+        <div class="field"><label>Allergies</label><input type="text" id="cc-allergy" placeholder="e.g. No known drug or food allergies"></div>
       </div>
-      <div class="field"><label>Anti-Kochs History (optional)</label><textarea id="cc-tbhx" rows="2" placeholder="e.g. Started Feb 2026, defaulted July, restarted 29/10/26"></textarea></div>
+      <div class="field"><label>Family History</label><input type="text" id="cc-fhx" placeholder="e.g. Nil of note"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Social History</div>
+      <div class="field-row col2">
+        <div class="field"><label>Alcohol</label><select id="cc-alcohol"><option value="ALCOHOL-">No</option><option value="ALCOHOL+">Yes</option><option value="ALCOHOL+ (HEAVY DRINKER)">Heavy</option></select></div>
+        <div class="field"><label>Smoking</label><select id="cc-smoke"><option value="SMOKING-">No</option><option value="SMOKING+">Yes</option><option value="EX-SMOKER">Ex-smoker</option></select></div>
+      </div>
+      <div class="field"><label>Smoking / Alcohol Details (optional)</label><input type="text" id="cc-smoke-det" placeholder="e.g. 1 pack/day for more than 10 yrs"></div>
+      <div class="field-row col2">
+        <div class="field"><label>Occupation</label><input type="text" id="cc-occ"></div>
+        <div class="field"><label>Marital / Children</label><input type="text" id="cc-marital"></div>
+      </div>
+      <div class="field"><label>NHIS</label><select id="cc-nhis"><option value="NHIS+">Yes</option><option value="NHIS-">No</option></select></div>
+    </div>
+
+    <div class="card">
+      <div class="sub-toggle-row">
+        <label class="switch"><input type="checkbox" id="cc-tb" onchange="document.getElementById('cc-tb-wrap').classList.toggle('hidden', !this.checked)"><span class="switch-slider"></span></label>
+        <span class="switch-label">TB history / work-up</span>
+      </div>
+      <div id="cc-tb-wrap" class="hidden">
+        <div class="field"><label>Category</label>
+          <select id="cc-tbcat"><option value="">Not stated</option><option value="NEW PATIENT">New</option><option value="RELAPSE">Relapse</option><option value="TREATMENT AFTER LOSS TO FOLLOW UP (DEFAULTER)">Defaulter / after LTFU</option><option value="TREATMENT AFTER FAILURE">After failure</option></select>
+        </div>
+        <div class="field"><label>Anti-Kochs History</label><textarea id="cc-tbhx" rows="2"></textarea></div>
+        <div class="field-row col2">
+          <div class="field"><label>GeneXpert</label>
+            <select id="cc-gx"><option value="">Not done</option><option value="PENDING">Pending</option><option value="MTB DETECTED HIGH">MTB detected high</option><option value="MTB DETECTED MEDIUM">MTB detected medium</option><option value="MTB DETECTED LOW">MTB detected low</option><option value="MTB DETECTED VERY LOW">MTB detected very low</option><option value="MTB DETECTED TRACE">MTB trace</option><option value="MTB NOT DETECTED">MTB not detected</option></select>
+          </div>
+          <div class="field"><label>RIF Resistance</label><select id="cc-rif"><option value="">Not stated</option><option value="RIF RESISTANCE NOT DETECTED">Not detected</option><option value="RIF RESISTANCE DETECTED">Detected</option><option value="RIF RESISTANCE INDETERMINATE">Indeterminate</option></select></div>
+        </div>
+        <div class="field"><label>GeneXpert Date</label><input type="text" id="cc-gx-date" placeholder="DD/MM/26"></div>
+      </div>
       <div class="sub-toggle-row">
         <label class="switch"><input type="checkbox" id="cc-rvi" onchange="document.getElementById('cc-rvi-wrap').classList.toggle('hidden', !this.checked)"><span class="switch-slider"></span></label>
         <span class="switch-label">Known RVI</span>
@@ -2727,90 +2774,115 @@ VITAMIN C</textarea></div>
     </div>
 
     <div class="card">
-      <div class="card-title">Past History</div>
-      <div class="field"><label>PMH / PSH</label><textarea id="cc-pmh" rows="2" placeholder="e.g. RVI+, PUD+, HPT-, DM-, Asthma-, Exp. lap"></textarea></div>
-      <div class="field-row col2">
-        <div class="field"><label>Drug History</label><input type="text" id="cc-drug"></div>
-        <div class="field"><label>Allergies</label><input type="text" id="cc-allergy" placeholder="e.g. NKDA"></div>
-      </div>
-      <div class="field"><label>Family History</label><input type="text" id="cc-fhx" placeholder="e.g. No contact with chronic cough individual"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Social History</div>
-      <div class="field-row col2">
-        <div class="field"><label>Alcohol</label><select id="cc-alcohol"><option value="ALCOHOL-">No</option><option value="ALCOHOL+">Yes</option><option value="ALCOHOL+ (HEAVY DRINKER)">Heavy</option></select></div>
-        <div class="field"><label>Smoking</label><select id="cc-smoke"><option value="SMOKING-">No</option><option value="SMOKING+">Yes</option><option value="EX-SMOKER">Ex-smoker</option></select></div>
-      </div>
-      <div class="field"><label>Smoking Details (optional)</label><input type="text" id="cc-smoke-det" placeholder="e.g. 1 pack/day for more than 10 yrs"></div>
-      <div class="field-row col2">
-        <div class="field"><label>Occupation</label><input type="text" id="cc-occ"></div>
-        <div class="field"><label>Marital / Children</label><input type="text" id="cc-marital" placeholder="e.g. 2 partners, 2 children"></div>
-      </div>
-      <div class="field-row col2">
-        <div class="field"><label>Lives At</label><input type="text" id="cc-lives"></div>
-        <div class="field"><label>NHIS</label><select id="cc-nhis"><option value="NHIS+">Yes</option><option value="NHIS-">No</option></select></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Examination</div>
+      <div class="card-title">Examination: General</div>
       <div class="field-row col2">
         <div class="field"><label>Looks</label><select id="cc-agegrp"><option value="YOUNG">Young</option><option value="MIDDLE AGED" selected>Middle aged</option><option value="ELDERLY">Elderly</option></select></div>
+        <div class="field"><label>Ill-looking</label><select id="cc-ill"><option value="NOT ILL LOOKING">Not ill</option><option value="ACUTELY ILL LOOKING">Acutely ill</option><option value="CHRONICALLY ILL LOOKING">Chronically ill</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Respiratory Distress</label><select id="cc-distress"><option value="NOT IN RESPIRATORY DISTRESS">None</option><option value="IN MILD RESPIRATORY DISTRESS">Mild</option><option value="IN MODERATE RESPIRATORY DISTRESS">Moderate</option><option value="IN SEVERE RESPIRATORY DISTRESS">Severe</option></select></div>
         <div class="field"><label>Temp (°C)</label><input type="number" step="0.1" id="cc-temp"></div>
       </div>
-      <div class="field"><label>General Appearance</label><input type="text" id="cc-gen" value="CACHECTIC, CHRONICALLY ILL"></div>
-      <div class="field-row col2">
-        <div class="field"><label>Respiratory Distress</label><select id="cc-distress"><option value="NOT IN RESPIRATORY DISTRESS">No</option><option value="IN RESPIRATORY DISTRESS">Yes</option></select></div>
-        <div class="field"><label>Pallor</label><select id="cc-pale"><option value="PALLOR-">No</option><option value="PALLOR+">Yes</option></select></div>
+      <div class="field-row col3">
+        <div class="field"><label>Pallor</label><select id="cc-pale"><option value="NOT PALE">No</option><option value="PALE 1+">1+</option><option value="PALE 2+">2+</option><option value="PALE 3+">3+</option></select></div>
+        <div class="field"><label>Jaundice</label><select id="cc-jaundice"><option value="ANICTERIC">No</option><option value="JAUNDICE 1+">1+</option><option value="JAUNDICE 2+">2+</option><option value="JAUNDICE 3+">3+</option></select></div>
+        <div class="field"><label>Cyanosis</label><select id="cc-cyan"><option value="ACYANOSED">No</option><option value="CYANOSED">Yes</option></select></div>
       </div>
-      <div class="field-row col2">
-        <div class="field"><label>Jaundice</label><select id="cc-jaundice"><option value="JAUNDICE-">No</option><option value="JAUNDICE+">Yes</option></select></div>
-        <div class="field"><label>Lymphadenopathy</label><select id="cc-lymph"><option value="LYMPHADENOPATHY-">No</option><option value="LYMPHADENOPATHY+">Yes</option></select></div>
+      <div class="field-row col3">
+        <div class="field"><label>Clubbing</label><select id="cc-club"><option value="NO DIGITAL CLUBBING">No</option><option value="DIGITAL CLUBBING+">Yes</option></select></div>
+        <div class="field"><label>Lymph Nodes</label><select id="cc-lymph"><option value="NO PALPABLE PERIPHERAL LYMPHADENOPATHY">No</option><option value="PALPABLE LYMPHADENOPATHY">Yes</option></select></div>
+        <div class="field"><label>Pedal Oedema</label><select id="cc-oedema"><option value="NO BILATERAL PEDAL OEDEMA">No</option><option value="BILATERAL PEDAL OEDEMA+">Yes</option></select></div>
       </div>
+      <div class="field"><label>Hydration</label><select id="cc-hyd"><option value="HYDRATION FAIR">Fair</option><option value="HYDRATION SATISFACTORY">Satisfactory</option><option value="DEHYDRATED">Dehydrated</option></select></div>
+      <div class="field"><label>Other General Findings (optional)</label><input type="text" id="cc-gen" placeholder="e.g. Cachectic, cervical nodes 2cm, warm to touch"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Vital Signs</div>
       <div class="field-row col2">
-        <div class="field"><label>Pedal Oedema</label><select id="cc-oedema"><option value="PEDAL OEDEMA-">No</option><option value="PEDAL OEDEMA+">Yes</option></select></div>
-        <div class="field"><label>Hydration</label><select id="cc-hyd"><option value="HYDRATION FAIR">Fair</option><option value="HYDRATION SATISFACTORY">Satisfactory</option><option value="HYDRATION POOR">Poor</option></select></div>
+        <div class="field"><label>Pulse (BPM)</label><input type="number" id="cc-pr"></div>
+        <div class="field"><label>BP (e.g. 120/81)</label><input type="text" id="cc-bp"></div>
       </div>
-      <div class="card-title" style="margin-top:6px">Respiratory</div>
       <div class="field-row col2">
         <div class="field"><label>RR (CPM)</label><input type="number" id="cc-rr"></div>
         <div class="field"><label>SpO2 (%)</label><input type="number" id="cc-spo2"></div>
       </div>
       <div class="field-row col2">
         <div class="field"><label>Oxygen</label><select id="cc-o2" onchange="document.getElementById('cc-o2-wrap').classList.toggle('hidden', this.value==='RA')"><option value="RA">Room air</option><option value="O2">On oxygen</option></select></div>
-        <div class="field hidden" id="cc-o2-wrap"><label>O2 (L/min, device)</label><input type="text" id="cc-o2det" placeholder="e.g. 4 L/min via nasal prongs"></div>
+        <div class="field hidden" id="cc-o2-wrap"><label>O2 (L/min, device)</label><input type="text" id="cc-o2det" placeholder="e.g. 3 L/min via nasal prongs"></div>
       </div>
-      <div class="field"><label>Inspection / Trachea / Expansion</label><input type="text" id="cc-rs-insp" placeholder="e.g. Trachea central, reduced expansion on the right"></div>
-      <div class="field"><label>Percussion</label><input type="text" id="cc-rs-perc" placeholder="e.g. Dull in the middle and lower zones bilaterally"></div>
-      <div class="field"><label>Auscultation</label><input type="text" id="cc-rs-ausc" placeholder="e.g. Reduced breath sounds right middle and lower zones, coarse creps"></div>
-      <div class="card-title" style="margin-top:6px">Other Systems</div>
-      <div class="field-row col2">
-        <div class="field"><label>Pulse (BPM)</label><input type="number" id="cc-pr"></div>
-        <div class="field"><label>BP (e.g. 120/81)</label><input type="text" id="cc-bp"></div>
+      <div class="field"><label>RBS (optional)</label><input type="text" id="cc-rbs" placeholder="e.g. 6.6 mmol/L"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Systems</div>
+      <div class="reminder-note" style="margin-bottom:10px">Normal prints the standard findings. Abnormal opens the fields, already filled with normal wording, so you only change what is abnormal.</div>
+      <div class="sys-block">
+        <div class="sys-head"><span>CVS</span><div class="mode-toggle sys-toggle"><button type="button" data-sys="cvs" data-val="N" class="active">Normal</button><button type="button" data-sys="cvs" data-val="A">Abnormal</button></div></div>
+        <input type="hidden" id="cc-cvs-mode" value="N">
+        <div id="cc-cvs-wrap" class="hidden">
+          <div class="field"><label>Pulse Character</label><input type="text" id="cc-cvs-pulse" value="REGULAR, GOOD VOLUME"></div>
+          <div class="field"><label>JVP</label><input type="text" id="cc-cvs-jvp" value="JVP NOT RAISED"></div>
+          <div class="field"><label>Apex / Precordium</label><input type="text" id="cc-cvs-apex" value="APEX BEAT IN THE 5TH LICS MCL, NO HEAVES OR THRILLS"></div>
+          <div class="field"><label>Heart Sounds</label><input type="text" id="cc-cvs-hs" value="S1 AND S2 PRESENT"></div>
+          <div class="field"><label>Murmurs</label><input type="text" id="cc-cvs-mur" value="NO MURMURS"></div>
+        </div>
       </div>
-      <div class="field"><label>CVS Findings</label><input type="text" id="cc-cvs" value="S1+S2+, MO"></div>
-      <div class="field"><label>Abdomen</label><input type="text" id="cc-abd" value="SOFT, NON-TENDER, NO ORGANOMEGALY"></div>
-      <div class="field"><label>CNS</label><input type="text" id="cc-cns" value="CONSCIOUS AND ALERT, GCS 15/15"></div>
-      <div class="field"><label>Other Findings (optional)</label><input type="text" id="cc-exam-extra" placeholder="e.g. Midline wound clean and dry"></div>
+      <div class="sys-block">
+        <div class="sys-head"><span>RESP</span><div class="mode-toggle sys-toggle"><button type="button" data-sys="resp" data-val="N" class="active">Normal</button><button type="button" data-sys="resp" data-val="A">Abnormal</button></div></div>
+        <input type="hidden" id="cc-resp-mode" value="N">
+        <div id="cc-resp-wrap" class="hidden">
+          <div class="field"><label>Trachea</label><input type="text" id="cc-rs-trachea" value="TRACHEA CENTRAL"></div>
+          <div class="field"><label>Expansion</label><input type="text" id="cc-rs-exp" value="CHEST EXPANSION SYMMETRICAL"></div>
+          <div class="field"><label>Percussion</label><input type="text" id="cc-rs-perc" value="PERCUSSION NOTE RESONANT IN ALL LUNG ZONES"></div>
+          <div class="field"><label>Breath Sounds</label><input type="text" id="cc-rs-bs" value="VESICULAR BREATH SOUNDS BILATERALLY"></div>
+          <div class="field"><label>Vocal Resonance (optional)</label><input type="text" id="cc-rs-vr"></div>
+          <div class="field"><label>Added Sounds</label><input type="text" id="cc-rs-added" value="NO ADDED SOUNDS"></div>
+        </div>
+      </div>
+      <div class="sys-block">
+        <div class="sys-head"><span>ABD</span><div class="mode-toggle sys-toggle"><button type="button" data-sys="abd" data-val="N" class="active">Normal</button><button type="button" data-sys="abd" data-val="A">Abnormal</button></div></div>
+        <input type="hidden" id="cc-abd-mode" value="N">
+        <div id="cc-abd-wrap" class="hidden">
+          <div class="field"><label>Inspection</label><input type="text" id="cc-abd-insp" value="FULL, MOVES WITH RESPIRATION"></div>
+          <div class="field"><label>Palpation</label><input type="text" id="cc-abd-palp" value="SOFT, NON-TENDER"></div>
+          <div class="field"><label>Organomegaly</label><input type="text" id="cc-abd-org" value="NO PALPABLE ORGANOMEGALY"></div>
+          <div class="field"><label>Ascites (optional)</label><input type="text" id="cc-abd-asc" placeholder="e.g. Shifting dullness present"></div>
+          <div class="field"><label>Bowel Sounds</label><input type="text" id="cc-abd-bs" value="BOWEL SOUNDS PRESENT"></div>
+        </div>
+      </div>
+      <div class="sys-block">
+        <div class="sys-head"><span>CNS</span><div class="mode-toggle sys-toggle"><button type="button" data-sys="cns" data-val="N" class="active">Normal</button><button type="button" data-sys="cns" data-val="A">Abnormal</button></div></div>
+        <input type="hidden" id="cc-cns-mode" value="N">
+        <div id="cc-cns-wrap" class="hidden">
+          <div class="field-row col3">
+            <div class="field"><label>Eyes</label><select id="cc-gcs-e" onchange="showGCS()"><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+            <div class="field"><label>Verbal</label><select id="cc-gcs-v" onchange="showGCS()"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+            <div class="field"><label>Motor</label><select id="cc-gcs-m" onchange="showGCS()"><option>6</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+          </div>
+          <div class="reminder-note" id="cc-gcs-show" style="margin-bottom:10px">GCS 15/15</div>
+          <div class="field"><label>Orientation / Higher Functions</label><input type="text" id="cc-cns-orient" value="ORIENTED IN TIME, PLACE AND PERSON"></div>
+          <div class="field"><label>Pupils</label><input type="text" id="cc-cns-pupils" value="PUPILS EQUAL AND REACTIVE TO LIGHT"></div>
+          <div class="field"><label>Cranial Nerves</label><input type="text" id="cc-cns-cn" value="NO CRANIAL NERVE DEFICIT"></div>
+          <div class="field"><label>Neck</label><input type="text" id="cc-cns-neck" value="NECK SUPPLE"></div>
+          <div class="field"><label>Tone</label><input type="text" id="cc-cns-tone" value="NORMAL TONE IN ALL LIMBS"></div>
+          <div class="field"><label>Power</label><input type="text" id="cc-cns-power" value="POWER 5/5 IN ALL LIMBS"></div>
+          <div class="field"><label>Reflexes</label><input type="text" id="cc-cns-ref" value="DEEP TENDON REFLEXES NORMAL"></div>
+          <div class="field"><label>Plantars</label><input type="text" id="cc-cns-plant" value="PLANTARS DOWNGOING BILATERALLY"></div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Other Systems / Findings (optional)</label><textarea id="cc-exam-extra" rows="2" placeholder="e.g. MSK, skin, wounds, lines"></textarea></div>
     </div>
 
     <div class="card">
       <div class="card-title">Investigations</div>
-      <div class="field-row col2">
-        <div class="field"><label>GeneXpert</label>
-          <select id="cc-gx"><option value="">Not done</option><option value="PENDING">Pending</option><option value="MTB DETECTED HIGH">MTB detected high</option><option value="MTB DETECTED MEDIUM">MTB detected medium</option><option value="MTB DETECTED LOW">MTB detected low</option><option value="MTB DETECTED VERY LOW">MTB detected very low</option><option value="MTB DETECTED TRACE">MTB trace</option><option value="MTB NOT DETECTED">MTB not detected</option></select>
-        </div>
-        <div class="field"><label>RIF Resistance</label><select id="cc-rif"><option value="">Not stated</option><option value="RIF RESISTANCE NOT DETECTED">Not detected</option><option value="RIF RESISTANCE DETECTED">Detected</option><option value="RIF RESISTANCE INDETERMINATE">Indeterminate</option></select></div>
-      </div>
-      <div class="field"><label>GeneXpert Date</label><input type="text" id="cc-gx-date" placeholder="DD/MM/26"></div>
-      <div class="field"><label>CXR</label><input type="text" id="cc-cxr" placeholder="e.g. Bilateral pleural effusion, consolidation in the middle and lower zones"></div>
-      <div class="field"><label>Other Results (paste lab blocks)</label><textarea id="cc-labs" rows="4"></textarea></div>
+      <div class="field"><label>Imaging (optional)</label><input type="text" id="cc-cxr" placeholder="e.g. CXR: bilateral hilar lymphadenopathy"></div>
+      <div class="field"><label>Lab Results (paste lab blocks)</label><textarea id="cc-labs" rows="4"></textarea></div>
     </div>
 
     <div class="card">
       <div class="card-title">Impression &amp; Plan</div>
-      <div class="field"><label>Impression (one per line)</label><textarea id="cc-imp" rows="3" placeholder="Disseminated Koch's&#10;Known RVI non compliant on ARVs"></textarea></div>
+      <div class="field"><label>Impression (one per line)</label><textarea id="cc-imp" rows="3"></textarea></div>
       <div class="field"><label>Senior Doctor(s)</label><input type="text" id="cc-doc" oninput="updateDocDropdown('cc-doc')"></div>
       <div class="saved-doctors" id="saved-docs-cc"></div>
       <div class="field"><label>Plan (one per line, numbered for you)</label><textarea id="cc-plan" rows="6"></textarea></div>
@@ -2818,13 +2890,13 @@ VITAMIN C</textarea></div>
       <div class="chip-row" data-target="cc-plan" data-set="meds"></div>
     </div>
 
-    <button class="btn-generate" onclick="generateChestClerk()">Generate Chest Clerking</button>
+    <button class="btn-generate" onclick="generateChestClerk()">Generate Medical Clerking</button>
     <div class="output-box" id="out-chestclerk">
       <div class="output-label">Generated Note</div>
       <div class="output-text" id="outtext-chestclerk"></div>
       <div class="output-actions">
         <button class="btn-copy" onclick="copyOutput('outtext-chestclerk', this)">Copy to Clipboard</button>
-        <button class="btn-save-history" onclick="saveToHistory('Chest Clerking', 'outtext-chestclerk')">Save to History</button>
+        <button class="btn-save-history" onclick="saveToHistory('Medical Clerking', 'outtext-chestclerk')">Save to History</button>
       </div>
     </div>
   </div>
@@ -2907,16 +2979,88 @@ VITAMIN C</textarea></div>
     </div>
   </div>
 
+  <!-- ═══════════════════════════════════════════ CASE SUMMARY ═══ -->
+  <div id="tpl-casesum" class="hidden">
+    <div class="card">
+      <div class="card-title">Format</div>
+      <input type="hidden" id="sm-mode" value="new">
+      <div class="mode-toggle">
+        <button type="button" class="active" id="sm-mode-new" onclick="setSMMode('new')">New Patient</button>
+        <button type="button" id="sm-mode-old" onclick="setSMMode('old')">Old Patient</button>
+      </div>
+      <div class="reminder-note" style="margin-top:10px">New: full 14 point summary. Old: short 7 point summary for a patient the consultants already know.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Patient</div>
+      <div class="field"><label>Name</label><input type="text" id="sm-name" list="im-patients"></div>
+      <button type="button" class="btn-add-loss" onclick="pullCaseSummary()">Fill from saved clerking and reviews</button>
+      <div class="field-row col2" style="margin-top:12px">
+        <div class="field"><label>Age (yrs)</label><input type="number" id="sm-age"></div>
+        <div class="field"><label>Sex</label><select id="sm-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>Date of Admission</label><input type="date" id="sm-adm" onchange="smDOA()"></div>
+        <div class="field"><label>Today</label><input type="date" id="sm-date" onchange="smDOA(); renderSMMedDays()"></div>
+      </div>
+      <div class="reminder-note" id="sm-doa-show">Day on admission: ?</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Diagnosis &amp; Presentation</div>
+      <div class="field"><label>Current Diagnosis (one per line)</label><textarea id="sm-dx" rows="3"></textarea></div>
+      <div class="field"><label>Presenting Complaints (with duration)</label><textarea id="sm-pc" rows="2"></textarea></div>
+      <div class="sm-new-only">
+        <div class="field"><label>Brief HPC</label><textarea id="sm-hpc" rows="4" placeholder="Leave out clinically irrelevant details"></textarea></div>
+        <div class="field"><label>Relevant ODQ (positives and negatives)</label><textarea id="sm-odq" rows="2"></textarea></div>
+        <div class="field"><label>Positives in PMH, DH, FH, SH</label><textarea id="sm-pos" rows="2"></textarea></div>
+        <div class="field"><label>Examination on Presentation</label><textarea id="sm-exam" rows="4"></textarea></div>
+        <div class="field"><label>Initial Diagnosis and Management</label><textarea id="sm-initial" rows="3"></textarea></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investigations</div>
+      <div class="field"><label>Lab and Radiological Findings (diagnostic first, then supportive)</label><textarea id="sm-labs" rows="5"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Current Medications</div>
+      <div class="reminder-note" style="margin-bottom:10px">Add a start date and the day count prints for you, e.g. IV CEFTRIAXONE 2G DLY, DAY 4</div>
+      <div id="sm-med-entries"></div>
+      <button type="button" class="btn-add-loss" onclick="addSMMed()">+ Add Medication</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Progress &amp; Plan</div>
+      <div class="field"><label>Progress on Admission</label><textarea id="sm-progress" rows="3" placeholder="e.g. Has received 1 unit of blood. Fever has resolved."></textarea></div>
+      <div class="field"><label>Problems (one per line, include socio-economic)</label><textarea id="sm-problems" rows="3"></textarea></div>
+      <div class="field sm-new-only"><label>Today's Vitals / Exam</label><textarea id="sm-today" rows="2"></textarea></div>
+      <div class="field"><label>Current Plan (one per line)</label><textarea id="sm-plan" rows="4"></textarea></div>
+    </div>
+
+    <button class="btn-generate" onclick="generateCaseSummary()">Generate Case Summary</button>
+    <div class="output-box" id="out-casesum">
+      <div class="output-label">Generated Summary</div>
+      <div class="output-text" id="outtext-casesum"></div>
+      <div class="output-actions">
+        <button class="btn-copy" onclick="copyOutput('outtext-casesum', this)">Copy to Clipboard</button>
+        <button class="btn-save-history" onclick="saveToHistory('Case Summary', 'outtext-casesum')">Save to History</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══════════════════════════════════════════ IM DISCHARGE ═══ -->
   <div id="tpl-chestdc" class="hidden">
     <div class="card">
       <div class="card-title">Patient</div>
       <div class="field"><label>Name</label><input type="text" id="cd-name" list="im-patients"></div>
-      <button type="button" class="btn-add-loss" onclick="copyForwardIM('cd')">Copy from last saved note for this patient</button>
+      <button type="button" class="btn-add-loss" onclick="copyForwardIM('cd')">Fill from saved clerking and reviews</button>
       <div class="field-row col2" style="margin-top:12px">
         <div class="field"><label>Age (yrs)</label><input type="number" id="cd-age"></div>
         <div class="field"><label>Sex</label><select id="cd-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
       </div>
+      <div class="field"><label>Address</label><input type="text" id="cd-address"></div>
       <div class="field-row col2">
         <div class="field"><label>Date of Admission</label><input type="date" id="cd-adm"></div>
         <div class="field"><label>Date of Discharge</label><input type="date" id="cd-dod"></div>
@@ -2924,8 +3068,18 @@ VITAMIN C</textarea></div>
     </div>
 
     <div class="card">
-      <div class="card-title">Discharge Diagnosis</div>
-      <div class="field"><label>One per line</label><textarea id="cd-dx" rows="3" placeholder="PTB / RVI defaulter&#10;Renal impairment (?acute on chronic)"></textarea></div>
+      <div class="card-title">Diagnosis</div>
+      <div class="field"><label>Initial (Admission) Diagnosis, one per line</label><textarea id="cd-idx" rows="2"></textarea></div>
+      <div class="field"><label>Intermediate Diagnosis (optional)</label><textarea id="cd-mdx" rows="2"></textarea></div>
+      <div class="field"><label>Discharge Diagnosis, one per line</label><textarea id="cd-dx" rows="3"></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Course</div>
+      <div class="field"><label>Brief History</label><textarea id="cd-hx" rows="3"></textarea></div>
+      <div class="field"><label>Key Investigations (paste lab blocks, imaging, echo)</label><textarea id="cd-inv" rows="5"></textarea></div>
+      <div class="field"><label>Course in Hospital</label><textarea id="cd-course" rows="4" placeholder="e.g. Patient was managed on oxygen, IV Ceftriaxone 2g dly for 7 days..."></textarea></div>
+      <div class="field"><label>Condition on Discharge</label><input type="text" id="cd-cond" placeholder="e.g. Haemodynamically stable, off oxygen, SpO2 97% on RA"></div>
     </div>
 
     <div class="card">
@@ -2935,17 +3089,21 @@ VITAMIN C</textarea></div>
     </div>
 
     <div class="card">
-      <div class="card-title">Discharge Instructions</div>
+      <div class="card-title">Follow-up</div>
       <div class="field-row col2">
         <div class="field"><label>Review In (weeks)</label><input type="number" id="cd-rev-wks" oninput="cdReviewDate()"></div>
         <div class="field"><label>Review Date</label><input type="text" id="cd-rev-date" placeholder="DD/MM/26"></div>
       </div>
-      <div class="field"><label>Review At</label><select id="cd-rev-where"><option value="CHEST CLINIC">Chest clinic</option><option value="OPD">OPD</option><option value="">Not stated</option></select></div>
-      <div class="field"><label>Other Instructions (one per line)</label><textarea id="cd-instr" rows="4"></textarea></div>
+      <div class="field"><label>Review At</label><input type="text" id="cd-rev-where" value="MEDICAL OPD" placeholder="e.g. Medical OPD, Cardio clinic"></div>
+      <div class="field"><label>Other Follow-up (one per line)</label><textarea id="cd-instr" rows="4" placeholder="e.g. To do BUE/Cr on OPD basis"></textarea></div>
       <div class="chip-row" data-target="cd-instr" data-set="dc"></div>
       <div class="sub-toggle-row">
         <label class="switch"><input type="checkbox" id="cd-counsel"><span class="switch-slider"></span></label>
-        <span class="switch-label">Discharge counselling done (adherence to anti-Kochs)</span>
+        <span class="switch-label">Discharge counselling done</span>
+      </div>
+      <div class="sub-toggle-row">
+        <label class="switch"><input type="checkbox" id="cd-dama"><span class="switch-slider"></span></label>
+        <span class="switch-label">Discharge against medical advice</span>
       </div>
       <div class="field"><label>Doctor</label><input type="text" id="cd-doc" oninput="updateDocDropdown('cd-doc')"></div>
       <div class="saved-doctors" id="saved-docs-cd"></div>
@@ -2962,31 +3120,119 @@ VITAMIN C</textarea></div>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════════ ADDENDUM ═══ -->
+  <!-- ═══════════════════════════════════════════ WARD NOTES ═══ -->
   <div id="tpl-addendum" class="hidden">
     <div class="card">
-      <div class="card-title">Addendum</div>
-      <div class="field"><label>Name (optional)</label><input type="text" id="ad-name" list="im-patients"></div>
+      <div class="card-title">Note Type</div>
+      <select id="wn-mode" onchange="setWNMode(this.value)">
+        <option value="death">Certification of death</option>
+        <option value="reaction">Transfusion reaction</option>
+        <option value="referral">Referral summary</option>
+        <option value="addendum">Addendum</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="field"><label>Name</label><input type="text" id="wn-name" list="im-patients"></div>
+      <div class="field-row col3">
+        <div class="field"><label>Age</label><input type="number" id="wn-age"></div>
+        <div class="field"><label>Sex</label><select id="wn-sex"><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
+        <div class="field"><label>Bed / Ward</label><input type="text" id="wn-bed" placeholder="Bed 10, PS4"></div>
+      </div>
       <div class="field-row col2">
         <div class="field"><label>Date</label><input type="date" id="ad-date"></div>
         <div class="field"><label>Time</label><input type="time" id="ad-time"></div>
       </div>
-      <div class="field"><label>Note</label><textarea id="ad-text" rows="5" placeholder="e.g. Police Hospital, 37 and Ridge currently have no beds available to accept the patient"></textarea></div>
+    </div>
+
+    <div class="card wn-sec" id="wn-death">
+      <div class="card-title">Certification of Death</div>
+      <div class="field"><label>Was On (optional)</label><input type="text" id="dn-on" placeholder="e.g. Oxygen via NRB mask at 15 L/min"></div>
+      <div class="field"><label>Findings</label><textarea id="dn-find" rows="4">LYING UNRESPONSIVE WITH NO SPONTANEOUS RESPIRATION. UNRESPONSIVE TO VERBAL AND PAINFUL STIMULI. CAROTID AND RADIAL PULSES NOT PALPABLE. NO HEART SOUNDS OR BREATH SOUNDS AUSCULTATED.</textarea></div>
+      <div class="sub-toggle-row">
+        <label class="switch"><input type="checkbox" id="dn-cpr" onchange="document.getElementById('dn-cpr-wrap').classList.toggle('hidden', !this.checked)"><span class="switch-slider"></span></label>
+        <span class="switch-label">Resuscitation done</span>
+      </div>
+      <div id="dn-cpr-wrap" class="hidden">
+        <div class="field-row col2">
+          <div class="field"><label>CPR Started</label><input type="time" id="dn-cpr-time"></div>
+          <div class="field"><label>Rounds of CPR</label><input type="text" id="dn-cpr-rounds" placeholder="e.g. >6"></div>
+        </div>
+        <div class="field"><label>Adrenaline (doses and times)</label><input type="text" id="dn-adr" placeholder="e.g. 1 dose of IV adrenaline 1mg at 11:50"></div>
+      </div>
+      <div class="field"><label>Pupils / Reflexes</label><input type="text" id="dn-pupils" value="PUPILS FIXED AND DILATED, ABSENT CORNEAL AND PUPILLARY LIGHT REFLEXES"></div>
+      <div class="field"><label>Time of Death</label><input type="time" id="dn-tod"></div>
+      <div class="field"><label>Plan (one per line)</label><textarea id="dn-plan" rows="3">TO INFORM RELATIVES
+TO DO LAST OFFICES
+CONVEY TO MORGUE</textarea></div>
+    </div>
+
+    <div class="card wn-sec hidden" id="wn-reaction">
+      <div class="card-title">Transfusion Reaction</div>
+      <div class="field-row col2">
+        <div class="field"><label>Product</label><input type="text" id="tr-product" value="CRC"></div>
+        <div class="field"><label>Donation Number</label><input type="text" id="tr-din"></div>
+      </div>
+      <div class="field"><label>Type of Reaction</label>
+        <select id="tr-type"><option value="FEBRILE NON-HAEMOLYTIC">Febrile non-haemolytic</option><option value="ALLERGIC (URTICARIAL)">Allergic / urticarial</option><option value="ANAPHYLACTIC">Anaphylactic</option><option value="?ACUTE HAEMOLYTIC">?Acute haemolytic</option><option value="?TRANSFUSION ASSOCIATED CIRCULATORY OVERLOAD">?TACO</option><option value="?">Other / unsure</option></select>
+      </div>
+      <div class="field"><label>Symptoms</label><input type="text" id="tr-sx" placeholder="e.g. Chills, rigors, itching 30 mins into transfusion"></div>
+      <div class="field-row col3">
+        <div class="field"><label>Temp</label><input type="number" step="0.1" id="tr-temp"></div>
+        <div class="field"><label>Pulse</label><input type="number" id="tr-pr"></div>
+        <div class="field"><label>BP</label><input type="text" id="tr-bp"></div>
+      </div>
+      <div class="field-row col2">
+        <div class="field"><label>RR</label><input type="number" id="tr-rr"></div>
+        <div class="field"><label>SpO2 (%)</label><input type="number" id="tr-spo2"></div>
+      </div>
+      <div class="field"><label>Examination Findings</label><input type="text" id="tr-exam" placeholder="e.g. Urticarial rash on the trunk, chest clinically clear"></div>
+      <div class="card-title" style="margin-top:6px">Done (tick what was done)</div>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a1"><span>Transfusion stopped</span></label>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a2"><span>500mls normal saline run fast</span></label>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a3"><span>IV hydrocortisone 200mg given</span></label>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a4"><span>IM promethazine (Phenergan) 25mg given</span></label>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a5"><span>Remaining blood returned to blood bank with crossmatch sheet</span></label>
+      <label class="gr-check-item"><input type="checkbox" id="tr-a6"><span>Patient to be worked up for new blood</span></label>
+      <div class="field" style="margin-top:10px"><label>Other Plan (one per line)</label><textarea id="tr-plan" rows="2">TO MONITOR VITALS</textarea></div>
+    </div>
+
+    <div class="card wn-sec hidden" id="wn-referral">
+      <div class="card-title">Referral Summary</div>
+      <button type="button" class="btn-add-loss" onclick="pullReferral()">Fill from saved notes</button>
+      <div class="field" style="margin-top:12px"><label>Referral To</label><input type="text" id="rf-to" placeholder="e.g. Cardiology, Haematology daycare"></div>
+      <div class="field"><label>Date of Admission</label><input type="date" id="rf-adm"></div>
+      <div class="field"><label>Diagnosis (one per line)</label><textarea id="rf-dx" rows="2"></textarea></div>
+      <div class="field"><label>Brief Summary</label><textarea id="rf-sum" rows="4"></textarea></div>
+      <div class="field"><label>Relevant Findings / Results</label><textarea id="rf-find" rows="3"></textarea></div>
+      <div class="field"><label>Current Medications (one per line)</label><textarea id="rf-meds" rows="3"></textarea></div>
+      <div class="field"><label>Reason for Referral</label><input type="text" id="rf-reason" placeholder="e.g. For expert review and co-management"></div>
+      <div class="field"><label>Your Phone (optional)</label><input type="text" id="rf-phone"></div>
+    </div>
+
+    <div class="card wn-sec hidden" id="wn-addendum">
+      <div class="card-title">Addendum</div>
+      <div class="field"><label>Note</label><textarea id="ad-text" rows="5"></textarea></div>
+    </div>
+
+    <div class="card">
       <div class="field"><label>Doctor</label><input type="text" id="ad-doc" oninput="updateDocDropdown('ad-doc')"></div>
       <div class="saved-doctors" id="saved-docs-ad"></div>
     </div>
-    <button class="btn-generate" onclick="generateAddendum()">Generate Addendum</button>
+
+    <button class="btn-generate" onclick="generateWardNote()">Generate Note</button>
     <div class="output-box" id="out-addendum">
       <div class="output-label">Generated Note</div>
       <div class="output-text" id="outtext-addendum"></div>
       <div class="output-actions">
         <button class="btn-copy" onclick="copyOutput('outtext-addendum', this)">Copy to Clipboard</button>
-        <button class="btn-save-history" onclick="saveToHistory('Addendum', 'outtext-addendum')">Save to History</button>
+        <button class="btn-save-history" onclick="saveToHistory(WN_LABELS[v('wn-mode')] || 'Ward Note', 'outtext-addendum')">Save to History</button>
       </div>
     </div>
   </div>
 
   <datalist id="im-patients"></datalist>
+
 
   <!-- ═══════════════════════════════════════════ HISTORY ═══ -->
   <div id="tpl-history" class="hidden">
@@ -3165,7 +3411,7 @@ function updateGravidityLabels() {
 }
 
 // ── TEMPLATE NAVIGATION ──
-const templates = ['labs','transfusion','ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc','chestclerk','chestreview','chestdc','addendum','history'];
+const templates = ['labs','transfusion','ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc','chestclerk','chestreview','casesum','chestdc','addendum','history'];
 
 function showTemplate(name) {
   templates.forEach(t => document.getElementById('tpl-' + t).classList.add('hidden'));
@@ -3278,7 +3524,7 @@ function captureForm(tpl) {
     values[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
   });
   const dynamic = {};
-  root.querySelectorAll('[id$="-loss-entries"], [id$="-obs-entries"], #gr-scan-entries').forEach(c => {
+  root.querySelectorAll('[id$="-loss-entries"], [id$="-obs-entries"], #gr-scan-entries, #sm-med-entries, #tf-unit-entries').forEach(c => {
     dynamic[c.id] = Array.from(c.children).map(ch => ch.id).filter(Boolean);
   });
   const odqPos = Array.from(root.querySelectorAll('.odq-toggle button.pos-active')).map(b => b.id);
@@ -3296,6 +3542,10 @@ function rebuildDynamic(containerId, ids) {
   } else if ((m = containerId.match(/^(.+)-obs-entries$/))) {
     const prefix = m[1];
     ids.forEach(id => { const n = parseInt(id.split('-').pop(), 10); obsEntries[prefix] = n - 1; addObsEntry(prefix); });
+  } else if (containerId === 'sm-med-entries') {
+    ids.forEach(id => { const n = parseInt(id.split('-').pop(), 10); smMedCount = n - 1; addSMMed(); });
+  } else if (containerId === 'tf-unit-entries') {
+    ids.forEach(id => { const n = parseInt(id.split('-').pop(), 10); tfUnitCount = n - 1; addTFUnit(); });
   } else if (containerId === 'gr-scan-entries') {
     ids.forEach(id => { const n = parseInt(id.split('-').pop(), 10); grScanCount = n - 1; addGRScan(); });
   }
@@ -3307,6 +3557,9 @@ function restoreForm(state) {
   if (state.tpl === 'rounds' && state.roundsMode) setRoundsMode(state.roundsMode);
   if (state.tpl === 'gynaerec') setGRMode('note');
   if (state.tpl === 'chestreview') setTimeout(updateDOA, 0);
+  if (state.tpl === 'chestclerk') setTimeout(syncSysToggles, 0);
+  if (state.tpl === 'casesum') setTimeout(() => { setSMMode(state.values?.['sm-mode'] || 'new'); smDOA(); renderSMMedDays(); }, 0);
+  if (state.tpl === 'addendum') setTimeout(() => setWNMode(state.values?.['wn-mode'] || 'death'), 0);
   if (state.tpl === 'pnc') { setPNDelivery(state.values?.['pn-dtype'] || 'cs'); pnUterusTouched = true; }
   Object.entries(state.dynamic || {}).forEach(([cid, ids]) => rebuildDynamic(cid, ids));
 
@@ -3497,10 +3750,29 @@ function generateLabs() {
 }
 
 // ─── TRANSFUSION ───
+let tfUnitCount = 0;
+function addTFUnit() {
+  tfUnitCount++;
+  const n = tfUnitCount;
+  const div = document.createElement('div');
+  div.className = 'field-row col2 tf-unit';
+  div.id = 'tf-unit-' + n;
+  div.innerHTML = `
+    <div class="field"><label>Unit DIN</label><input type="text" id="tf-unit${n}-din"></div>
+    <div class="field"><label>Expiry <a href="#" onclick="document.getElementById('tf-unit-${n}').remove();return false;" style="color:var(--danger);font-size:11px;">remove</a></label><input type="text" id="tf-unit${n}-exp" placeholder="DD/MM/YY"></div>`;
+  document.getElementById('tf-unit-entries').appendChild(div);
+}
+function tfUnitRows() {
+  return [...document.querySelectorAll('#tf-unit-entries .tf-unit')].map(el => {
+    const n = el.id.replace('tf-unit-', '');
+    return { din: v(`tf-unit${n}-din`), exp: v(`tf-unit${n}-exp`) };
+  });
+}
 function generateTransfusion() {
   const date = v('tf-date') || today();
   const startTime = v('tf-starttime');
-  const units = v('tf-units') || '1';
+  const extra = tfUnitRows().filter(r => r.din || r.exp);
+  const units = extra.length ? String(extra.length + 1) : (v('tf-units') || '1');
   const product = v('tf-product') || 'CRC';
   const duration = v('tf-duration') || '2';
   const unitLabel = units === '1' ? 'UNIT' : 'UNITS';
@@ -3520,11 +3792,12 @@ TRANSFUSION START TIME: ${startTime || '?'}
 
 BLOOD GROUP: ${v('tf-bg') || '?'}
 PRODUCT TYPE: ${product}
-DIN: ${v('tf-din') || '?'}
 DATE X-MATCHED: ${v('tf-xdate') || date}
-EXPIRY DATE: ${v('tf-expiry') || '?'}
+${extra.length
+  ? [{ din: v('tf-din'), exp: v('tf-expiry') }, ...extra].map((r, i) => `UNIT ${i + 1}: DIN ${r.din || '?'}, EXPIRY ${r.exp || '?'}`).join('\n')
+  : `DIN: ${v('tf-din') || '?'}\nEXPIRY DATE: ${v('tf-expiry') || '?'}`}
 
-${units} ${unitLabel} OF ${product} SET TO RUN FOR ${duration} HRS.
+${units} ${unitLabel} OF ${product} SET TO RUN FOR ${duration} HRS${v('tf-rate') ? ' AT ' + v('tf-rate') + ' DROPS/MIN' : ''}.
 
 IN CASE OF TRANSFUSION REACTION:
 STOP THE TRANSFUSION BUT DO NOT DISCARD THE BLOOD PRODUCTS
@@ -4357,21 +4630,27 @@ PLAN + ${doc || surgeon || '?'}`;
 }
 
 // ══════════════════════════════════════════════════════
-// INTERNAL MEDICINE (CHEST / TB)
+// INTERNAL MEDICINE (PS4)
 // ══════════════════════════════════════════════════════
-const ODQ_CHEST = ['COUGH', 'SPUTUM', 'HAEMOPTYSIS', 'CHEST PAIN', 'DIB', 'FEVER', 'NIGHT SWEATS', 'WEIGHT LOSS', 'ANOREXIA', 'TB CONTACT'];
-const SE_CVS = ['ORTHOPNOEA', 'PND', 'PALPITATIONS', 'PEDAL SWELLING'];
-const SE_GIT = ['VOMITING', 'DIARRHOEA', 'MELAENA', 'ABDOMINAL PAIN'];
-const SE_GUS = ['DYSURIA', 'FREQUENCY', 'HAEMATURIA'];
-const SE_CNS = ['HEADACHE', 'SEIZURES', 'WEAKNESS'];
+const SE_GEN  = ['FEVER', 'CHILLS', 'WEIGHT LOSS', 'NIGHT SWEATS', 'ANOREXIA', 'EASY FATIGABILITY'];
+const ODQ_CHEST = ['COUGH', 'SPUTUM', 'HAEMOPTYSIS', 'CHEST PAIN', 'DIB', 'WHEEZE'];
+const SE_CVS  = ['PALPITATIONS', 'ORTHOPNOEA', 'PND', 'PEDAL SWELLING', 'SYNCOPE'];
+const SE_GIT  = ['NAUSEA', 'VOMITING', 'ABDOMINAL PAIN', 'DIARRHOEA', 'CONSTIPATION', 'MELAENA', 'HAEMATEMESIS', 'JAUNDICE'];
+const SE_GUS  = ['DYSURIA', 'FREQUENCY', 'HAEMATURIA', 'OLIGURIA', 'POLYURIA'];
+const SE_CNS  = ['HEADACHE', 'DIZZINESS', 'SEIZURES', 'LOC', 'WEAKNESS', 'NECK STIFFNESS', 'PHOTOPHOBIA'];
+const PMH_LIST = ['HPT', 'DM', 'SCD', 'ASTHMA', 'PUD', 'RVI', 'CKD', 'STROKE', 'TB'];
+const CC_GRIDS = [['odq-cc-gen', SE_GEN, 'GENERAL'], ['odq-cc', ODQ_CHEST, 'RESP'], ['odq-cc-cvs', SE_CVS, 'CVS'],
+                  ['odq-cc-git', SE_GIT, 'GIT'], ['odq-cc-gus', SE_GUS, 'GUS'], ['odq-cc-cns', SE_CNS, 'CNS']];
 
 const IM_CHIPS = {
-  plan: ['CONTINUE MANAGEMENT', 'CONTINUE ANTI-KOCHS', 'ENCOURAGE AMBULATION', 'ENCOURAGE LIBERAL ORAL FLUIDS',
-         'HIGH PROTEIN DIET', 'FOR DIETICIAN REVIEW', 'ENSURE PATIENT IS FEEDING ADEQUATELY', '2 HOURLY TURNING IN BED',
-         'TO DO MDR TESTING', 'TO INVOLVE SOCIAL WELFARE', 'COUNSEL RELATIVES ON PROGNOSIS', 'MONITOR VITALS CLOSELY'],
-  meds: ['TAB HRZE ? TABS DAILY (WT ? KG)', 'TAB HR ? TABS DAILY (WT ? KG)', 'TAB VITAMIN B6 50MG DAILY', 'TAB SEPTRIN 960MG DAILY'],
-  dc:   ['TO ADHERE TO MEDICATIONS', 'TO COMPLETE ANTI-KOCHS', 'EAT HIGH PROTEIN, BALANCED DIET', 'ENCOURAGE LIBERAL ORAL INTAKE',
-         'ENCOURAGE AMBULATION', 'TO REFILL ANTI-KOCHS ON ?', 'TO START ARVS ON ?'],
+  plan: ['ADMIT TO WARD', 'MONITOR VITALS 4 HOURLY', 'STRICT INPUT/OUTPUT CHART', 'RBS 4 HOURLY MONITORING',
+         'TO DO FBC, BUE/CR, LFT', 'TO DO URINE R/E', 'TO DO CXR', 'CONTINUE MEDICATIONS', 'ENCOURAGE AMBULATION',
+         'ENCOURAGE LIBERAL ORAL FLUIDS', 'FOR DIETICIAN REVIEW', '2 HOURLY TURNING IN BED', 'COUNSEL RELATIVES',
+         'TO INVOLVE SOCIAL WELFARE'],
+  meds: ['IV CEFTRIAXONE 2G DLY', 'IV PARACETAMOL 1G TDS', 'SC CLEXANE 40MG DLY', 'TAB OMEPRAZOLE 20MG DLY',
+         'TAB HRZE ? TABS DAILY (WT ? KG)', 'TAB VITAMIN B6 50MG DAILY', 'TAB SEPTRIN 960MG DAILY'],
+  dc:   ['TO ADHERE TO MEDICATIONS', 'TO REVIEW WITH FBC, BUE/CR', 'EAT A BALANCED DIET', 'ENCOURAGE LIBERAL ORAL INTAKE',
+         'ENCOURAGE AMBULATION', 'TO COMPLETE ANTI-KOCHS'],
 };
 
 function isoToday() {
@@ -4386,9 +4665,8 @@ function fmtISO(iso) {
 function daysBetween(a, b) {
   return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
 }
-function numbered(text) {
-  return (text || '').split('\n').map(s => s.trim()).filter(Boolean).map((s, i) => `${i + 1}. ${s}`).join('\n');
-}
+function lines(text) { return (text || '').split('\n').map(s => s.trim()).filter(Boolean); }
+function numbered(text) { return lines(text).map((s, i) => `${i + 1}. ${s}`).join('\n'); }
 function tempText(t) {
   if (!t) return 'AFEBRILE (?°C)';
   return (parseFloat(t) >= 37.5 ? 'FEBRILE' : 'AFEBRILE') + ` (${t}°C)`;
@@ -4413,14 +4691,54 @@ function buildChips() {
     row.querySelectorAll('.im-chip').forEach((b, i) => b.onclick = () => addLine(row.dataset.target, items[i]));
   });
 }
+function positivesOf(containerId, items) {
+  return items.filter(sym => document.getElementById(containerId + '_' + sym.replace(/\s/g, '_') + '_pos')?.classList.contains('pos-active'));
+}
+
+// ── Exam systems: Normal / Abnormal ──
+function setSys(sys, val) {
+  document.getElementById(`cc-${sys}-mode`).value = val;
+  document.getElementById(`cc-${sys}-wrap`).classList.toggle('hidden', val !== 'A');
+  document.querySelectorAll(`.sys-toggle button[data-sys="${sys}"]`).forEach(b => b.classList.toggle('active', b.dataset.val === val));
+}
+function syncSysToggles() { ['cvs', 'resp', 'abd', 'cns'].forEach(s => setSys(s, v(`cc-${s}-mode`) || 'N')); showGCS(); }
+function gcsTotal() { return (+v('cc-gcs-e') || 4) + (+v('cc-gcs-v') || 5) + (+v('cc-gcs-m') || 6); }
+function showGCS() {
+  const el = document.getElementById('cc-gcs-show');
+  if (el) el.textContent = `GCS E${v('cc-gcs-e') || 4} V${v('cc-gcs-v') || 5} M${v('cc-gcs-m') || 6} = ${gcsTotal()}/15`;
+}
+function sysText(sys) {
+  const ab = v(`cc-${sys}-mode`) === 'A';
+  const pick = (id, normal) => ab ? v(id) : normal;
+  const join = arr => arr.filter(Boolean).join('. ');
+  if (sys === 'cvs') return join([
+    `PULSE ${v('cc-pr') || '?'} BPM, ${pick('cc-cvs-pulse', 'REGULAR, GOOD VOLUME')}`, `BP ${v('cc-bp') || '?/?'} MMHG`,
+    pick('cc-cvs-jvp', 'JVP NOT RAISED'), pick('cc-cvs-apex', 'APEX BEAT IN THE 5TH LICS MCL, NO HEAVES OR THRILLS'),
+    pick('cc-cvs-hs', 'S1 AND S2 PRESENT'), pick('cc-cvs-mur', 'NO MURMURS')]);
+  if (sys === 'resp') return join([
+    `RR ${v('cc-rr') || '?'} CPM, ${spo2Text('cc').replace('SPO2- ', 'SPO2 ')}`,
+    pick('cc-rs-trachea', 'TRACHEA CENTRAL'), pick('cc-rs-exp', 'CHEST EXPANSION SYMMETRICAL'),
+    pick('cc-rs-perc', 'PERCUSSION NOTE RESONANT IN ALL LUNG ZONES'), pick('cc-rs-bs', 'VESICULAR BREATH SOUNDS BILATERALLY'),
+    ab ? v('cc-rs-vr') : '', pick('cc-rs-added', 'NO ADDED SOUNDS')]);
+  if (sys === 'abd') return join([
+    pick('cc-abd-insp', 'FULL, MOVES WITH RESPIRATION'), pick('cc-abd-palp', 'SOFT, NON-TENDER'),
+    pick('cc-abd-org', 'NO PALPABLE ORGANOMEGALY'), ab ? v('cc-abd-asc') : '', pick('cc-abd-bs', 'BOWEL SOUNDS PRESENT')]);
+  if (sys === 'cns') {
+    if (!ab) return 'CONSCIOUS AND ALERT, GCS 15/15. ORIENTED IN TIME, PLACE AND PERSON. NO FOCAL NEUROLOGICAL DEFICIT. NECK SUPPLE';
+    const g = gcsTotal();
+    const gcs = g === 15 ? 'CONSCIOUS AND ALERT, GCS 15/15'
+      : `${g <= 8 ? 'UNCONSCIOUS' : 'DROWSY'}, GCS E${v('cc-gcs-e')} V${v('cc-gcs-v')} M${v('cc-gcs-m')} = ${g}/15`;
+    return join([gcs, v('cc-cns-orient'), v('cc-cns-pupils'), v('cc-cns-cn'), v('cc-cns-neck'),
+                 v('cc-cns-tone'), v('cc-cns-power'), v('cc-cns-ref'), v('cc-cns-plant')]);
+  }
+  return '';
+}
 
 function updateDOA() {
   const adm = v('cr-adm'), dt = v('cr-date');
   const el = document.getElementById('cr-doa-show');
-  if (!el) return;
-  el.textContent = adm && dt ? `DOA: ${daysBetween(adm, dt) + 1}` : 'DOA: ?';
+  if (el) el.textContent = adm && dt ? `DOA: ${daysBetween(adm, dt) + 1}` : 'DOA: ?';
 }
-
 function cdReviewDate() {
   const wk = parseFloat(v('cd-rev-wks'));
   if (isNaN(wk)) return;
@@ -4429,64 +4747,208 @@ function cdReviewDate() {
     `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(-2)}`;
 }
 
-// Names of patients with saved chest notes, for the name dropdowns
+// ── Saved notes lookup ──
+const NAME_FIELDS = ['cc-name', 'cr-name', 'cd-name', 'sm-name', 'wn-name'];
+function noteName(h) {
+  const vals = h.state?.values || {};
+  for (const f of NAME_FIELDS) if (vals[f]) return vals[f].trim().toUpperCase();
+  return '';
+}
 function refreshIMPatients() {
   const dl = document.getElementById('im-patients');
   if (!dl) return;
-  const names = new Set();
-  loadHistory().forEach(h => {
-    const vals = h.state?.values || {};
-    const n = vals['cc-name'] || vals['cr-name'] || vals['cd-name'];
-    if (n) names.add(n.trim().toUpperCase());
-  });
+  const names = new Set(loadHistory().map(noteName).filter(Boolean));
   dl.innerHTML = [...names].map(n => `<option value="${escGR(n)}">`).join('');
 }
-
-// Fill a review or discharge from the most recent saved clerking or review of the same patient
-function copyForwardIM(pre) {
-  const name = v(pre + '-name').toUpperCase();
-  if (!name) { showToast('Enter the patient name first'); return; }
-  const hit = loadHistory().find(h => {
-    const vals = h.state?.values || {};
-    return ['chestclerk', 'chestreview'].includes(h.state?.tpl) &&
-      ((vals['cc-name'] || vals['cr-name'] || '').trim().toUpperCase() === name);
-  });
-  if (!hit) { showToast('No saved clerking or review for this name'); return; }
-  const s = hit.state.values;
-  const isReview = hit.state.tpl === 'chestreview';
-  const set = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== '') el.value = val; };
-  set(pre + '-age', isReview ? s['cr-age'] : s['cc-age']);
-  set(pre + '-sex', isReview ? s['cr-sex'] : s['cc-sex']);
-  set(pre + '-adm', isReview ? s['cr-adm'] : s['cc-date']);
-  const dx = isReview ? s['cr-dx'] : (s['cc-imp'] || '').split('\n').map(x => x.trim()).filter(Boolean).join('; ');
-  if (pre === 'cr') {
-    set('cr-dx', dx);
-    set('cr-agegrp', isReview ? s['cr-agegrp'] : s['cc-agegrp']);
-    set('cr-gen', isReview ? s['cr-gen'] : undefined);
-    if (isReview) set('cr-meds', s['cr-meds']);
-    set('cr-doc', isReview ? s['cr-doc'] : s['cc-doc']);
-    updateDOA();
-  } else {
-    set('cd-dx', isReview ? (s['cr-dx'] || '').split(/;\s*/).join('\n') : s['cc-imp']);
-    if (isReview) set('cd-meds', s['cr-meds']);
-  }
-  showToast('Copied from note saved ' + hit.time);
+function latestNote(name, tpl) {
+  const n = (name || '').trim().toUpperCase();
+  return loadHistory().find(h => h.state?.tpl === tpl && noteName(h) === n) || null;
+}
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el && val !== undefined && val !== null && val !== '') el.value = val;
+}
+function clerkPositives(h) {
+  const pos = new Set(h.state.odqPos || []);
+  const out = [];
+  CC_GRIDS.forEach(([cid, items]) => items.forEach(sym => {
+    if (pos.has(cid + '_' + sym.replace(/\s/g, '_') + '_pos')) out.push(sym + '+');
+  }));
+  return out;
+}
+function clerkPMHPositives(h) {
+  const pos = new Set(h.state.odqPos || []);
+  return PMH_LIST.filter(s => pos.has('odq-cc-pmh_' + s.replace(/\s/g, '_') + '_pos')).map(s => s + '+');
+}
+function clerkExamText(h) {
+  const t = h.text || '';
+  const a = t.indexOf('O/E:');
+  if (a < 0) return '';
+  let b = t.length;
+  ['\nINVESTIGATIONS', '\nIMPRESSION'].forEach(k => { const i = t.indexOf(k, a); if (i > -1 && i < b) b = i; });
+  return t.slice(a + 4, b).trim();
 }
 
+// Fill review or discharge from the latest saved clerking and review of this patient
+function copyForwardIM(pre) {
+  const name = v(pre + '-name');
+  if (!name) { showToast('Enter the patient name first'); return; }
+  const ck = latestNote(name, 'chestclerk'), rv = latestNote(name, 'chestreview');
+  if (!ck && !rv) { showToast('No saved clerking or review for this name'); return; }
+  const c = ck?.state.values || {}, r = rv?.state.values || {};
+  const clerkDx = lines(c['cc-imp']);
+  setVal(pre + '-age', r['cr-age'] || c['cc-age']);
+  setVal(pre + '-sex', r['cr-sex'] || c['cc-sex']);
+  setVal(pre + '-adm', r['cr-adm'] || c['cc-date']);
+  if (pre === 'cr') {
+    setVal('cr-dx', r['cr-dx'] || clerkDx.join('; '));
+    setVal('cr-agegrp', r['cr-agegrp'] || c['cc-agegrp']);
+    setVal('cr-gen', r['cr-gen']);
+    setVal('cr-meds', r['cr-meds']);
+    setVal('cr-doc', r['cr-doc'] || c['cc-doc']);
+    updateDOA();
+  } else {
+    setVal('cd-address', c['cc-lives']);
+    setVal('cd-idx', clerkDx.join('\n'));
+    setVal('cd-dx', r['cr-dx'] ? r['cr-dx'].split(/;\s*/).join('\n') : clerkDx.join('\n'));
+    setVal('cd-hx', ck ? `PRESENTED WITH ${lines(c['cc-co']).join(', ')}.` : '');
+    setVal('cd-inv', [c['cc-cxr'], c['cc-labs']].filter(Boolean).join('\n'));
+    setVal('cd-meds', r['cr-meds']);
+  }
+  showToast('Filled from saved notes');
+}
+
+// ── CASE SUMMARY ──
+function setSMMode(mode) {
+  document.getElementById('sm-mode').value = mode;
+  document.getElementById('sm-mode-new').classList.toggle('active', mode === 'new');
+  document.getElementById('sm-mode-old').classList.toggle('active', mode === 'old');
+  document.querySelectorAll('#tpl-casesum .sm-new-only').forEach(el => el.classList.toggle('hidden', mode !== 'new'));
+}
+function smDOA() {
+  const el = document.getElementById('sm-doa-show');
+  const adm = v('sm-adm'), dt = v('sm-date');
+  if (el) el.textContent = adm && dt ? `Day on admission: ${daysBetween(adm, dt) + 1}` : 'Day on admission: ?';
+}
+let smMedCount = 0;
+function addSMMed(name, start) {
+  smMedCount++;
+  const n = smMedCount;
+  const div = document.createElement('div');
+  div.className = 'sm-med';
+  div.id = 'sm-med-' + n;
+  div.innerHTML = `
+    <div class="field"><label>Medication</label><input type="text" id="sm-med${n}-name" placeholder="e.g. IV Ceftriaxone 2g dly"></div>
+    <div class="field-row col2">
+      <div class="field"><label>Started</label><input type="date" id="sm-med${n}-start" onchange="renderSMMedDays()"></div>
+      <div class="field"><label>&nbsp;</label><div class="reminder-note" id="sm-med${n}-day">Day ?</div></div>
+    </div>
+    <button type="button" onclick="document.getElementById('sm-med-${n}').remove()" style="background:none;border:none;color:var(--danger);font-size:12px;font-weight:600;cursor:pointer;margin-bottom:10px;">Remove</button>`;
+  document.getElementById('sm-med-entries').appendChild(div);
+  if (name) document.getElementById(`sm-med${n}-name`).value = name;
+  if (start) document.getElementById(`sm-med${n}-start`).value = start;
+  renderSMMedDays();
+}
+function smMedRows() {
+  return [...document.querySelectorAll('#sm-med-entries .sm-med')].map(el => {
+    const n = el.id.replace('sm-med-', '');
+    return { n, name: v(`sm-med${n}-name`), start: v(`sm-med${n}-start`) };
+  });
+}
+function renderSMMedDays() {
+  const today = v('sm-date') || isoToday();
+  smMedRows().forEach(r => {
+    const el = document.getElementById(`sm-med${r.n}-day`);
+    if (el) el.textContent = r.start ? `Day ${daysBetween(r.start, today) + 1}` : 'Day ?';
+  });
+}
+function pullCaseSummary() {
+  const name = v('sm-name');
+  if (!name) { showToast('Enter the patient name first'); return; }
+  const ck = latestNote(name, 'chestclerk'), rv = latestNote(name, 'chestreview');
+  if (!ck && !rv) { showToast('No saved clerking or review for this name'); return; }
+  const c = ck?.state.values || {}, r = rv?.state.values || {};
+  setVal('sm-age', r['cr-age'] || c['cc-age']);
+  setVal('sm-sex', r['cr-sex'] || c['cc-sex']);
+  setVal('sm-adm', r['cr-adm'] || c['cc-date']);
+  setVal('sm-dx', r['cr-dx'] ? r['cr-dx'].split(/;\s*/).join('\n') : lines(c['cc-imp']).join('\n'));
+  if (ck) {
+    setVal('sm-pc', c['cc-co']);
+    setVal('sm-hpc', c['cc-hpc']);
+    setVal('sm-odq', [clerkPositives(ck).join(', '), c['cc-odq-extra']].filter(Boolean).join('\n'));
+    const pos = [...clerkPMHPositives(ck)];
+    if (c['cc-pmh']) pos.push(c['cc-pmh']);
+    if (c['cc-drug']) pos.push('DH: ' + c['cc-drug']);
+    if (c['cc-herbal'] === 'HERBAL MEDICATION USE+') pos.push('HERBAL MEDICATION USE+');
+    if ((c['cc-smoke'] || '').includes('+') || c['cc-smoke'] === 'EX-SMOKER') pos.push(c['cc-smoke'] + (c['cc-smoke-det'] ? ' (' + c['cc-smoke-det'] + ')' : ''));
+    if ((c['cc-alcohol'] || '').includes('+')) pos.push(c['cc-alcohol']);
+    setVal('sm-pos', pos.join(', '));
+    setVal('sm-exam', clerkExamText(ck));
+    setVal('sm-initial', [lines(c['cc-imp']).join(', '), lines(c['cc-plan']).length ? 'MANAGED WITH: ' + lines(c['cc-plan']).join(', ') : ''].filter(Boolean).join('\n'));
+    setVal('sm-labs', [c['cc-gx'] ? 'GENEXPERT: ' + c['cc-gx'] : '', c['cc-cxr'], c['cc-labs']].filter(Boolean).join('\n'));
+  }
+  if (rv) {
+    if (!smMedRows().length) lines(r['cr-meds']).forEach(m => addSMMed(m, ''));
+    setVal('sm-plan', r['cr-plan']);
+    const today = v('sm-date') || isoToday();
+    if (r['cr-date'] === today) {
+      setVal('sm-today', `P ${r['cr-pr'] || '?'} BPM, BP ${r['cr-bp'] || '?'} MMHG, RR ${r['cr-rr'] || '?'} CPM, SPO2 ${r['cr-spo2'] || '?'}% ${r['cr-o2'] === 'O2' ? 'ON O2' : 'ON RA'}, T ${r['cr-temp'] || '?'}°C`);
+    }
+  }
+  smDOA();
+  showToast('Filled from saved notes. Check every line.');
+}
+function generateCaseSummary() {
+  const old = v('sm-mode') === 'old';
+  const today = v('sm-date') || isoToday();
+  const doa = v('sm-adm') ? daysBetween(v('sm-adm'), today) + 1 : '?';
+  const meds = smMedRows().filter(r => r.name).map(r => r.name + (r.start ? `, DAY ${daysBetween(r.start, today) + 1}` : '')).join('\n');
+  const dx = numbered(v('sm-dx')) || '?';
+  const sec = (title, body) => body ? `\n${title}\n${body}\n` : '';
+  let out;
+  if (old) {
+    out = `CASE SUMMARY
+${v('sm-name') || '?'}, ${v('sm-age') || '?'} YRS, ${v('sm-sex')}, DAY ${doa} ON ADMISSION
+
+CURRENT DIAGNOSIS:
+${dx}
+
+PRESENTED WITH: ${lines(v('sm-pc')).join(', ') || '?'}
+${sec('RELEVANT INVESTIGATIONS:', v('sm-labs'))}${sec('PROBLEMS AND HOW THEY HAVE BEEN ADDRESSED:', [numbered(v('sm-problems')), v('sm-progress')].filter(Boolean).join('\n'))}${sec('CURRENT MEDICATIONS:', meds)}
+CURRENT PLAN:
+${numbered(v('sm-plan')) || '?'}`;
+  } else {
+    out = `CASE SUMMARY
+${v('sm-name') || '?'}
+${v('sm-age') || '?'} YRS, ${v('sm-sex')}
+ADMISSION DAY ${doa}
+
+BEING MANAGED AS A CASE OF:
+${dx}
+
+PC: ${lines(v('sm-pc')).join(', ') || '?'}
+${sec('HPC:', v('sm-hpc'))}${sec('ODQ:', v('sm-odq'))}${sec('POSITIVES IN PMH, DH, FH, SH:', v('sm-pos'))}${sec('O/E ON PRESENTATION:', v('sm-exam'))}${sec('INITIAL DIAGNOSIS AND MANAGEMENT:', v('sm-initial'))}${sec('INVESTIGATIONS:', v('sm-labs'))}${sec('CURRENT MEDICATIONS:', meds)}${sec('PROGRESS REPORT:', v('sm-progress'))}${sec('PROBLEMS:', numbered(v('sm-problems')))}${sec("TODAY'S VITALS / EXAM:", v('sm-today'))}
+CURRENT PLAN:
+${numbered(v('sm-plan')) || '?'}`;
+  }
+  showIMOutput('casesum', out);
+}
+
+// ── MEDICAL CLERKING ──
 function generateChestClerk() {
   const doc = v('cc-doc').toUpperCase();
   saveDoctorName(doc);
   const from = v('cc-from') === 'TRANSFERRED IN'
     ? `TRANSFERRED IN${v('cc-fromward') ? ' FROM ' + v('cc-fromward') : ''}` : v('cc-from');
 
-  let odq = getODQString('odq-cc', ODQ_CHEST);
-  if (v('cc-odq-extra')) odq += '\n' + v('cc-odq-extra');
-
   const tb = [];
-  if (v('cc-tbcat')) tb.push('CATEGORY: ' + v('cc-tbcat'));
-  if (v('cc-tbhx')) tb.push(v('cc-tbhx'));
-  const rvi = document.getElementById('cc-rvi').checked
-    ? `RVI: DIAGNOSED ${v('cc-rvi-dx') || '?'}, HAART: ${v('cc-rvi-haart') || '?'}${v('cc-rvi-cd4') ? ', CD4/VL: ' + v('cc-rvi-cd4') : ''}` : '';
+  if (document.getElementById('cc-tb').checked) {
+    if (v('cc-tbcat')) tb.push('TB CATEGORY: ' + v('cc-tbcat'));
+    if (v('cc-tbhx')) tb.push(v('cc-tbhx'));
+  }
+  if (document.getElementById('cc-rvi').checked) {
+    tb.push(`RVI: DIAGNOSED ${v('cc-rvi-dx') || '?'}, HAART: ${v('cc-rvi-haart') || '?'}${v('cc-rvi-cd4') ? ', CD4/VL: ' + v('cc-rvi-cd4') : ''}`);
+  }
 
   const sh = [v('cc-alcohol'), v('cc-smoke') + (v('cc-smoke-det') ? ' (' + v('cc-smoke-det') + ')' : '')];
   if (v('cc-occ')) sh.push('OCCUPATION: ' + v('cc-occ'));
@@ -4494,45 +4956,44 @@ function generateChestClerk() {
   if (v('cc-lives')) sh.push('LIVES AT ' + v('cc-lives'));
   sh.push(v('cc-nhis'));
 
-  const rsParts = [`RR- ${v('cc-rr') || '?'} CPM`, spo2Text('cc')];
-  ['cc-rs-insp', 'cc-rs-perc', 'cc-rs-ausc'].forEach(id => { if (v(id)) rsParts.push(v(id)); });
+  const gen = [personWord('cc'), v('cc-ill'), v('cc-distress'), v('cc-pale'), v('cc-jaundice'), v('cc-cyan'),
+               tempText(v('cc-temp')), v('cc-hyd'), v('cc-club'), v('cc-lymph'), v('cc-oedema')];
+  if (v('cc-gen')) gen.push(v('cc-gen'));
 
   const inv = [];
-  if (v('cc-gx')) inv.push(`GENEXPERT${v('cc-gx-date') ? ' (' + v('cc-gx-date') + ')' : ''}: ${v('cc-gx')}${v('cc-rif') ? ', ' + v('cc-rif') : ''}`);
-  if (v('cc-cxr')) inv.push('CXR: ' + v('cc-cxr'));
+  if (document.getElementById('cc-tb').checked && v('cc-gx')) inv.push(`GENEXPERT${v('cc-gx-date') ? ' (' + v('cc-gx-date') + ')' : ''}: ${v('cc-gx')}${v('cc-rif') ? ', ' + v('cc-rif') : ''}`);
+  if (v('cc-cxr')) inv.push(v('cc-cxr'));
   if (v('cc-labs')) inv.push(v('cc-labs'));
 
-  const out = `CHEST NOTES
+  const pmh = getODQString('odq-cc-pmh', PMH_LIST) + (v('cc-pmh') ? '\n' + v('cc-pmh') : '');
+
+  const out = `MEDICAL CLERKING
 DATE: ${fmtISO(v('cc-date'))}
 NAME: ${v('cc-name') || '?'}, ${v('cc-age') || '?'} YRS, ${v('cc-sex')}
 ${from}
 
-C/O:
+PC:
 ${numbered(v('cc-co')) || '?'}
 ${v('cc-bg') ? '\nBACKGROUND:\n' + v('cc-bg') + '\n' : ''}
 HPC:
 ${v('cc-hpc') || '?'}
-
-ODQ: ${odq}
-
+${v('cc-odq-extra') ? '\nODQ: ' + v('cc-odq-extra') + '\n' : ''}
 SYSTEMIC ENQUIRY
-CVS: ${getODQString('odq-cc-cvs', SE_CVS)}
-GIT: ${getODQString('odq-cc-git', SE_GIT)}
-GUS: ${getODQString('odq-cc-gus', SE_GUS)}
-CNS: ${getODQString('odq-cc-cns', SE_CNS)}
-${tb.length || rvi ? '\nTB / RVI HISTORY\n' + [...tb, rvi].filter(Boolean).join('\n') + '\n' : ''}
-PMH/PSH: ${v('cc-pmh') || '?'}
-DRUG HISTORY: ${v('cc-drug') || '?'}
-ALLERGIES: ${v('cc-allergy') || '?'}
+${CC_GRIDS.map(([cid, items, label]) => `${label}: ${getODQString(cid, items)}`).join('\n')}
+${tb.length ? '\nTB / RVI HISTORY\n' + tb.join('\n') + '\n' : ''}
+PMSH: ${pmh}
+DHX: ${v('cc-drug') || '?'}
+${v('cc-herbal')}, ${v('cc-allergy') ? 'ALLERGIES: ' + v('cc-allergy') : 'ALLERGIES: ?'}
 FHX: ${v('cc-fhx') || '?'}
-SH: ${sh.join(', ')}
+SHX: ${sh.join(', ')}
 
-O/E: ${personWord('cc')}, ${v('cc-gen') ? v('cc-gen') + ', ' : ''}${v('cc-distress')}, ${v('cc-pale')}, ${v('cc-jaundice')}, ${v('cc-lymph')}, ${v('cc-oedema')}, ${v('cc-hyd')}, ${tempText(v('cc-temp'))}
+O/E: ${gen.join(', ')}
+VITALS: P ${v('cc-pr') || '?'} BPM, BP ${v('cc-bp') || '?/?'} MMHG, RR ${v('cc-rr') || '?'} CPM, ${spo2Text('cc').replace('SPO2- ', 'SPO2 ')}, T ${v('cc-temp') || '?'}°C${v('cc-rbs') ? ', RBS ' + v('cc-rbs') : ''}
 
-RS: ${rsParts.join(', ')}
-CVS: P- ${v('cc-pr') || '?'} BPM, BP- ${v('cc-bp') || '?/?'} MMHG, ${v('cc-cvs') || '?'}
-ABD: ${v('cc-abd') || '?'}
-CNS: ${v('cc-cns') || '?'}${v('cc-exam-extra') ? '\n' + v('cc-exam-extra') : ''}
+CVS: ${sysText('cvs')}
+RESP: ${sysText('resp')}
+ABD: ${sysText('abd')}
+CNS: ${sysText('cns')}${v('cc-exam-extra') ? '\n' + v('cc-exam-extra') : ''}
 ${inv.length ? '\nINVESTIGATIONS\n' + inv.join('\n') + '\n' : ''}
 IMPRESSION:
 ${numbered(v('cc-imp')) || '?'}
@@ -4551,7 +5012,7 @@ function generateChestReview() {
   const resp = [`RR- ${v('cr-rr') || '?'} CPM`, spo2Text('cr')];
   if (v('cr-chest')) resp.push(v('cr-chest'));
 
-  const out = `CHEST REVIEW  ${fmtISO(dt)}
+  const out = `WARD REVIEW  ${fmtISO(dt)}
 NAME: ${v('cr-name') || '?'}, ${v('cr-age') || '?'} YRS, ${v('cr-sex')}
 DOA: ${doa}
 DIAGNOSIS: ${v('cr-dx') || '?'}
@@ -4569,43 +5030,127 @@ ${numbered(v('cr-plan')) || '?'}`;
   showIMOutput('chestreview', out);
 }
 
+// ── IM DISCHARGE ──
 function generateChestDC() {
   const doc = v('cd-doc').toUpperCase();
   saveDoctorName(doc);
-  const instr = [];
+  const fu = [];
   if (v('cd-rev-date') || v('cd-rev-wks')) {
-    instr.push(`TO REVIEW${v('cd-rev-where') ? ' AT ' + v('cd-rev-where') : ''} ${v('cd-rev-date') ? 'ON ' + v('cd-rev-date') : 'IN ' + v('cd-rev-wks') + ' WEEKS'}`);
+    fu.push(`TO REVIEW${v('cd-rev-where') ? ' AT ' + v('cd-rev-where') : ''} ${v('cd-rev-date') ? 'ON ' + v('cd-rev-date') : 'IN ' + v('cd-rev-wks') + ' WEEKS'}`);
   }
-  v('cd-instr').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => instr.push(s));
-  const los = v('cd-adm') && v('cd-dod') ? daysBetween(v('cd-adm'), v('cd-dod')) : null;
+  lines(v('cd-instr')).forEach(s => fu.push(s));
+  const sec = (title, body) => body ? `\n${title}\n${body}\n` : '';
+  const dama = document.getElementById('cd-dama').checked;
 
-  const out = `DISCHARGE SUMMARY
-NAME: ${v('cd-name') || '?'}, ${v('cd-age') || '?'} YRS, ${v('cd-sex')}
+  const out = `DISCHARGE SUMMARY${dama ? ' (AGAINST MEDICAL ADVICE)' : ''}
+NAME: ${v('cd-name') || '?'}
+AGE/SEX: ${v('cd-age') || '?'} YRS, ${v('cd-sex')}${v('cd-address') ? '\nADDRESS: ' + v('cd-address') : ''}
 DATE OF ADMISSION: ${fmtISO(v('cd-adm'))}
-DATE OF DISCHARGE: ${fmtISO(v('cd-dod') || isoToday())}${los !== null ? '\nLENGTH OF STAY: ' + los + (los === 1 ? ' DAY' : ' DAYS') : ''}
-
-DISCHARGE DIAGNOSIS:
+DATE OF DISCHARGE: ${fmtISO(v('cd-dod') || isoToday())}
+${sec('INITIAL DIAGNOSIS', numbered(v('cd-idx')))}${sec('INTERMEDIATE DIAGNOSIS', numbered(v('cd-mdx')))}
+DISCHARGE DIAGNOSIS
 ${numbered(v('cd-dx')) || '?'}
-
-DISCHARGE MEDICATIONS:
+${sec('BRIEF HISTORY', v('cd-hx'))}${sec('KEY INVESTIGATIONS', v('cd-inv'))}${sec('COURSE IN HOSPITAL', v('cd-course'))}${sec('CONDITION ON DISCHARGE', v('cd-cond'))}
+DISCHARGE MEDICATIONS
 ${numbered(v('cd-meds')) || '?'}
-
-DISCHARGE INSTRUCTIONS:
-${numbered(instr.join('\n')) || '?'}
-${document.getElementById('cd-counsel').checked ? '\nDISCHARGE COUNSELLING DONE. PATIENT ENCOURAGED TO CONTINUE ANTI-KOCHS TO COMPLETION AND ADHERE TO MANAGEMENT TO PREVENT DEFAULT.\n' : ''}
+${sec('FOLLOW-UP', numbered(fu.join('\n')))}${dama ? '\nPATIENT HANDED IN A SIGNED DISCHARGE AGAINST MEDICAL ADVICE LETTER, WHICH HAS BEEN UPLOADED ON THE SYSTEM. RISKS OF LEAVING BEFORE MEDICALLY APPROPRIATE EXPLAINED.\n' : ''}${document.getElementById('cd-counsel').checked ? '\nDISCHARGE COUNSELLING DONE ON MEDICATION ADHERENCE AND FOLLOW-UP.\n' : ''}
 ${doc || 'DR ?'}`;
-
   showIMOutput('chestdc', out);
 }
 
-function generateAddendum() {
+// ── WARD NOTES ──
+const WN_LABELS = { death: 'Certification of Death', reaction: 'Transfusion Reaction', referral: 'Referral Summary', addendum: 'Addendum' };
+function setWNMode(mode) {
+  document.getElementById('wn-mode').value = mode;
+  document.querySelectorAll('#tpl-addendum .wn-sec').forEach(el => el.classList.toggle('hidden', el.id !== 'wn-' + mode));
+}
+function wnHead() {
+  const bits = [v('wn-name') || '?'];
+  if (v('wn-age')) bits.push(v('wn-age') + ' YRS');
+  bits.push(v('wn-sex'));
+  return bits.join(', ');
+}
+function pullReferral() {
+  const name = v('wn-name');
+  if (!name) { showToast('Enter the patient name first'); return; }
+  const ck = latestNote(name, 'chestclerk'), rv = latestNote(name, 'chestreview');
+  if (!ck && !rv) { showToast('No saved clerking or review for this name'); return; }
+  const c = ck?.state.values || {}, r = rv?.state.values || {};
+  setVal('wn-age', r['cr-age'] || c['cc-age']);
+  setVal('wn-sex', r['cr-sex'] || c['cc-sex']);
+  setVal('rf-adm', r['cr-adm'] || c['cc-date']);
+  setVal('rf-dx', r['cr-dx'] ? r['cr-dx'].split(/;\s*/).join('\n') : lines(c['cc-imp']).join('\n'));
+  if (ck) setVal('rf-sum', `PRESENTED WITH ${lines(c['cc-co']).join(', ')}. ${c['cc-hpc'] || ''}`.trim());
+  setVal('rf-find', [c['cc-cxr'], c['cc-labs']].filter(Boolean).join('\n'));
+  setVal('rf-meds', r['cr-meds']);
+  showToast('Filled from saved notes');
+}
+function generateWardNote() {
+  const mode = v('wn-mode');
   const doc = v('ad-doc').toUpperCase();
   saveDoctorName(doc);
-  const out = `ADDENDUM  ${fmtISO(v('ad-date') || isoToday())}${v('ad-time') ? ' ' + v('ad-time') : ''}${v('ad-name') ? '\nNAME: ' + v('ad-name') : ''}
+  const date = fmtISO(v('ad-date') || isoToday());
+  const time = v('ad-time');
+  let out = '';
+  if (mode === 'death') {
+    const cpr = document.getElementById('dn-cpr').checked;
+    out = `CERTIFICATION OF DEATH  ${date}
+${wnHead()}
+
+PATIENT LYING ON ${v('wn-bed') || '?'}. ${v('dn-find')}${v('dn-on') ? '\nWAS ON ' + v('dn-on') + '.' : ''}
+${cpr ? `\nRESUSCITATION STARTED AT ${v('dn-cpr-time') || '?'}, ${v('dn-cpr-rounds') || '?'} ROUNDS OF CPR WERE DONE.${v('dn-adr') ? ' ' + v('dn-adr') + '.' : ''}\n` : ''}
+${v('dn-pupils')}.
+PATIENT CONFIRMED CLINICALLY DEAD AT ${v('dn-tod') || '?'} ON ${date}.
+
+PLAN
+${numbered(v('dn-plan'))}
+
+${doc || 'DR ?'}`;
+  } else if (mode === 'reaction') {
+    const acts = [['tr-a1', 'TRANSFUSION WAS STOPPED'], ['tr-a2', '500MLS OF NORMAL SALINE WAS RUN FAST'],
+      ['tr-a3', 'IV HYDROCORTISONE 200MG WAS GIVEN'], ['tr-a4', 'IM PROMETHAZINE (PHENERGAN) 25MG WAS GIVEN'],
+      ['tr-a5', 'REMAINING BLOOD RETURNED TO BLOOD BANK WITH CROSSMATCH SHEET AND PATIENT DETAILS'],
+      ['tr-a6', 'PATIENT TO BE WORKED UP FOR NEW BLOOD']]
+      .filter(([id]) => document.getElementById(id).checked).map(([, t]) => t);
+    lines(v('tr-plan')).forEach(s => acts.push(s));
+    out = `TRANSFUSION REACTION NOTE  ${date}${time ? ' ' + time : ''}
+${wnHead()}${v('wn-bed') ? ', ' + v('wn-bed') : ''}
+
+CALLED TO SEE PATIENT WITH TRANSFUSION REACTION${time ? ' AT ' + time : ''}.
+PRODUCT: ${v('tr-product') || '?'}${v('tr-din') ? ', DONATION # ' + v('tr-din') : ''}
+TYPE OF REACTION: ${v('tr-type')}${v('tr-sx') ? '\nSYMPTOMS: ' + v('tr-sx') : ''}
+
+VITALS: T ${v('tr-temp') || '?'}°C, P ${v('tr-pr') || '?'} BPM, BP ${v('tr-bp') || '?/?'} MMHG, RR ${v('tr-rr') || '?'} CPM, SPO2 ${v('tr-spo2') || '?'}%
+O/E: ${v('tr-exam') || '?'}
+
+PLAN
+${numbered(acts.join('\n')) || '?'}
+
+${doc || 'DR ?'}`;
+  } else if (mode === 'referral') {
+    out = `REFERRAL SUMMARY  ${date}
+TO: ${v('rf-to') || '?'}
+FROM: ${v('wn-bed') || 'PS4'}
+
+${wnHead()}
+DATE OF ADMISSION: ${fmtISO(v('rf-adm'))}${v('rf-adm') ? ' (DAY ' + (daysBetween(v('rf-adm'), v('ad-date') || isoToday()) + 1) + ')' : ''}
+
+DIAGNOSIS:
+${numbered(v('rf-dx')) || '?'}
+
+SUMMARY:
+${v('rf-sum') || '?'}
+${v('rf-find') ? '\nRELEVANT FINDINGS:\n' + v('rf-find') + '\n' : ''}${v('rf-meds') ? '\nCURRENT MEDICATIONS:\n' + numbered(v('rf-meds')) + '\n' : ''}
+REASON FOR REFERRAL: ${v('rf-reason') || '?'}
+
+REFERRING DOCTOR: ${doc || '?'}${v('rf-phone') ? ', ' + v('rf-phone') : ''}`;
+  } else {
+    out = `ADDENDUM  ${date}${time ? ' ' + time : ''}${v('wn-name') ? '\n' + wnHead() : ''}
 
 ${v('ad-text') || '?'}
 
 ${doc || 'DR ?'}`;
+  }
   showIMOutput('addendum', out);
 }
 
@@ -4617,19 +5162,17 @@ function showIMOutput(tpl, out) {
 }
 
 function initIM() {
-  buildODQ('odq-cc', ODQ_CHEST);
-  buildODQ('odq-cc-cvs', SE_CVS);
-  buildODQ('odq-cc-git', SE_GIT);
-  buildODQ('odq-cc-gus', SE_GUS);
-  buildODQ('odq-cc-cns', SE_CNS);
+  CC_GRIDS.forEach(([cid, items]) => buildODQ(cid, items));
+  buildODQ('odq-cc-pmh', PMH_LIST);
+  document.querySelectorAll('.sys-toggle button').forEach(b => b.onclick = () => setSys(b.dataset.sys, b.dataset.val));
   buildChips();
-  ['cc-date', 'cr-date', 'cd-dod', 'ad-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = isoToday(); });
+  ['cc-date', 'cr-date', 'cd-dod', 'ad-date', 'sm-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = isoToday(); });
   refreshIMPatients();
 }
 
 // ── APP MODE: Internal Medicine or O&G ──
 const OG_TEMPLATES = ['ppsvd','ppcs','antepartum','rounds','discharge','reception','anc','obser','gynaeclinic','lwcs','gynaetheatre','gynaerec','pnc'];
-const IM_TEMPLATES = ['chestclerk','chestreview','chestdc','addendum'];
+const IM_TEMPLATES = ['chestclerk','chestreview','casesum','chestdc','addendum'];
 function getAppMode() {
   try { return localStorage.getItem('drekd_mode') || 'im'; } catch { return 'im'; }
 }
@@ -4643,7 +5186,7 @@ function setAppMode(mode, keepTemplate) {
   document.getElementById('mode-im')?.classList.toggle('active', mode === 'im');
   document.getElementById('mode-og')?.classList.toggle('active', mode === 'og');
   document.getElementById('app-title').textContent = mode === 'im' ? 'Template Generator' : 'Mat 4 Template Generator';
-  document.getElementById('app-sub').textContent = mode === 'im' ? 'KBTH · Internal Medicine · Chest' : 'Team A · KBTH OBS & GYN';
+  document.getElementById('app-sub').textContent = mode === 'im' ? 'KBTH · Internal Medicine · PS4' : 'Team A · KBTH OBS & GYN';
   if (!keepTemplate) showTemplate(mode === 'im' ? 'chestclerk' : 'ppsvd');
 }
 
