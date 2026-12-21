@@ -281,13 +281,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 
 <div class="legend">
   <div class="legend-item"><div class="ldot" style="background:#D9EAFB;border:1px solid #4A90D9"></div>External (Chest, Renal, Rheum), on call to 8pm</div>
-  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>PS4 call (4 day duty)</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>PS4 call, plus 3 days Ward Cover until 8pm</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>PS ward, flexible</div>
   <div class="legend-item"><div class="ldot" style="background:#FFFFFF;border:1px solid #CCC"></div>Efua on leave</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF0F5;border:1.5px solid #FF2D78"></div>♡ Love window</div>
   <div class="legend-item"><div class="ldot" style="background:#F5EEFF;border:1.5px solid #9B59B6"></div>♡ Possible</div>
-  <div class="legend-item"><div class="ldot" style="background:#E0F7FA;border:1.5px solid #0097A7"></div>⏰ Time after work</div>
+  <div class="legend-item"><div class="ldot" style="background:#E0F7FA;border:1.5px solid #0097A7"></div>⏰ Time together at night</div>
 </div>
 
 <div class="tabs-wrap" id="tabsWrap">
@@ -386,6 +386,8 @@ const ps4Assigned = new Map([['2026-11-30',''],['2026-12-24','Ward Cover'],['202
 const ps4OffDays = new Set(['2027-01-01']);
 const ps4ReviewDays = new Set(['2027-01-08']);
 const ps4CycleDay = ds => { const n = Math.round((new Date(ds) - new Date('2026-11-30')) / 86400000); return n >= 0 && n % 4 === 0; };
+// Ward Cover call day plus the next 3 days are all Ward Cover until 8pm (not flexible).
+const wardCoverBlockDay = ds => { for (let k=1;k<=3;k++){ const p=new Date(new Date(ds)-k*86400000).toISOString().slice(0,10); if (ps4Assigned.get(p)==='Ward Cover') return true; } return false; };
 // Chest: officially there every day until 8pm. These are the days she is actually assigned. The other chest days are an internal arrangement (off), which count as love windows when KT is off.
 const chestWorkDays = new Set(['2026-12-04','2026-12-05','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-14','2026-12-15','2026-12-16']);
 
@@ -501,10 +503,11 @@ function getDayFlags(dateStr) {
   const wardRound = inPS4 && !holidayOff && !reviewsOnly && (dow(dateStr) === 1 || dow(dateStr) === 4);   // Mondays and Thursdays
   const offDay    = (inChest && !chestCall) || holidayOff;   // chest internal arrangement or holiday off
   const ps4Call   = inPS4 && (ps4Assigned.has(dateStr) || (dateStr > '2027-01-09' && ps4CycleDay(dateStr)));
-  const ps4Duty   = ps4Call;                                // red 4 day duty
+  const wardBlock = inPS4 && !ps4Call && !holidayOff && !reviewsOnly && wardCoverBlockDay(dateStr);   // 3 days after a Ward Cover call, until 8pm
+  const ps4Duty   = ps4Call || wardBlock;                                // red 4 day duty
   const extName   = extDay ? stLabel(st).replace(' (ext)','') : '';
-  const callLabel = ps4Call ? (ps4Assigned.has(dateStr) ? (ps4Assigned.get(dateStr) ? 'PS4 ' + ps4Assigned.get(dateStr) : 'PS4 Call') : 'PS4 Call, station pending') : (extDay ? extName + ', on call to 8pm' : null);
-  const ps4Pending = inPS4 && !ps4Call && !holidayOff && !reviewsOnly;                     // PS ward day, flexible
+  const callLabel = wardBlock ? 'PS4 Ward Cover, until 8pm' : ps4Call ? (ps4Assigned.has(dateStr) ? (ps4Assigned.get(dateStr) ? 'PS4 ' + ps4Assigned.get(dateStr) : 'PS4 Call') : 'PS4 Call, station pending') : (extDay ? extName + ', on call to 8pm' : null);
+  const ps4Pending = inPS4 && !ps4Call && !holidayOff && !reviewsOnly && !wardBlock;       // PS ward day, flexible, free at night
   const noShift = inPS4 || EXTERNAL.has(st);
   const fri = noShift ? false : isFri(dateStr);
   const sat = noShift ? false : isSat(dateStr);
@@ -521,12 +524,12 @@ function getDayFlags(dateStr) {
     } else if (LIGHTER.has(st)) {
       love = computeWeekLighterOverlap(dateStr);
     }
-    if ((FLEXIBLE.has(st) || ps4Pending) && isMonToThu(dateStr) && !duty && !dutyMon) {
+    if (ps4Pending || (FLEXIBLE.has(st) && isMonToThu(dateStr) && !duty && !dutyMon)) {
       afterwork = true;
     }
   }
 
-  return { st, kt, ktLabel, love, afterwork, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending, extDay, holidayOff, reviewsOnly, wardRound };
+  return { st, kt, ktLabel, love, afterwork, wardBlock, fri, sat, sun, duty, dutyMon, ps4Duty, callLabel, offDay, ps4Pending, extDay, holidayOff, reviewsOnly, wardRound };
 }
 
 // ─── BUILD ───────────────────────────────────────────────────────────────────
@@ -671,8 +674,8 @@ function buildListRow(dateStr, d) {
   else if (f.reviewsOnly) tags+=`<span class="tag t-flexible">Efua: Reviews only (holiday)</span>`;
   else if (f.offDay && f.love) tags+=`<span class="tag t-leave">Efua: Chest, internal off</span>`;
   else if (f.extDay) tags+=`<span class="tag t-external">Efua: ${f.callLabel.replace('to 8pm','until 8pm')}</span>`;
-  else if (f.ps4Pending) tags+=`<span class="tag t-flexible">Efua: PS ward · flexible</span>`;
-  else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: ${f.callLabel} · 12 hours</span>`;
+  else if (f.ps4Pending) tags+=`<span class="tag t-flexible">Efua: PS ward · flexible, free at night</span>`;
+  else if (f.ps4Duty) tags+=`<span class="tag t-red">Efua: ${f.callLabel}${f.wardBlock?'':' · 12 hours'}</span>`;
   else if (f.duty&&f.sun) tags+=`<span class="tag t-red">Efua: Duty Weekend · 6am–Mon 8pm</span>`;
   else if (f.dutyMon) tags+=`<span class="tag t-red">Efua: Duty Mon · until 8pm</span>`;
   else if (f.fri&&st) tags+=`<span class="tag t-red">Efua: 30hr shift · 6am–Sat 12pm</span>`;
