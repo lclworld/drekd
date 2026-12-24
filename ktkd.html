@@ -281,7 +281,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 
 <div class="legend">
   <div class="legend-item"><div class="ldot" style="background:#D9EAFB;border:1px solid #4A90D9"></div>External (Chest, Renal, Rheum), on call to 8pm</div>
-  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>PS4 call, plus 3 days Ward Cover until 8pm</div>
+  <div class="legend-item"><div class="ldot" style="background:#FFF0F0;border:1px solid #E03131"></div>Duty Day (PS4 call), plus 3 days Ward Cover until 8pm</div>
   <div class="legend-item"><div class="ldot" style="background:#FFF8E1;border:1px solid #FFB74D"></div>PS ward, flexible</div>
   <div class="legend-item"><div class="ldot" style="background:#FFFFFF;border:1px solid #CCC"></div>Efua on leave</div>
   <div class="legend-item"><div class="ldot" style="background:#EBFBEE;border:1px solid #2F9E44"></div>KT off</div>
@@ -506,7 +506,7 @@ function getDayFlags(dateStr) {
   const wardBlock = inPS4 && !ps4Call && !holidayOff && !reviewsOnly && wardCoverBlockDay(dateStr);   // 3 days after a Ward Cover call, until 8pm
   const ps4Duty   = ps4Call || wardBlock;                                // red 4 day duty
   const extName   = extDay ? stLabel(st).replace(' (ext)','') : '';
-  const callLabel = wardBlock ? 'PS4 Ward Cover, until 8pm' : ps4Call ? (ps4Assigned.has(dateStr) ? (ps4Assigned.get(dateStr) ? 'PS4 ' + ps4Assigned.get(dateStr) : 'PS4 Call') : 'PS4 Call, station pending') : (extDay ? extName + ', on call to 8pm' : null);
+  const callLabel = wardBlock ? 'Ward Cover, until 8pm' : ps4Call ? (ps4Assigned.has(dateStr) ? (ps4Assigned.get(dateStr) ? 'Duty Day: ' + ps4Assigned.get(dateStr) : 'Duty Day') : 'Duty Day, station pending') : (extDay ? extName + ', on call to 8pm' : null);
   const ps4Pending = inPS4 && !ps4Call && !holidayOff && !reviewsOnly && !wardBlock;       // PS ward day, flexible, free at night
   const noShift = inPS4 || EXTERNAL.has(st);
   const fri = noShift ? false : isFri(dateStr);
