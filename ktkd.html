@@ -499,11 +499,11 @@ function getDayFlags(dateStr) {
   const extDay    = EXTERNAL.has(st);                       // chest, renal, rheum: officially on call to 8pm every day
   const chestCall = inChest && chestWorkDays.has(dateStr);
   const holidayOff = inPS4 && ps4OffDays.has(dateStr);
-  const reviewsOnly = inPS4 && ps4ReviewDays.has(dateStr);
+  const reviewsOnly = inPS4 && ps4ReviewDays.has(dateStr) && !wardCoverBlockDay(dateStr);   // a Ward Cover block overrides reviews only
   const wardRound = inPS4 && !holidayOff && !reviewsOnly && (dow(dateStr) === 1 || dow(dateStr) === 4);   // Mondays and Thursdays
   const offDay    = (inChest && !chestCall) || holidayOff;   // chest internal arrangement or holiday off
   const ps4Call   = inPS4 && (ps4Assigned.has(dateStr) || (dateStr > '2027-01-09' && ps4CycleDay(dateStr)));
-  const wardBlock = inPS4 && !ps4Call && !holidayOff && !reviewsOnly && wardCoverBlockDay(dateStr);   // 3 days after a Ward Cover call, until 8pm
+  const wardBlock = inPS4 && !ps4Call && !holidayOff && wardCoverBlockDay(dateStr);   // 3 days after a Ward Cover call, until 8pm
   const ps4Duty   = ps4Call || wardBlock;                                // red 4 day duty
   const extName   = extDay ? stLabel(st).replace(' (ext)','') : '';
   const callLabel = wardBlock ? 'Ward Cover, until 8pm' : ps4Call ? (ps4Assigned.has(dateStr) ? (ps4Assigned.get(dateStr) ? 'Duty Day: ' + ps4Assigned.get(dateStr) : 'Duty Day') : 'Duty Day, station pending') : (extDay ? extName + ', on call to 8pm' : null);
